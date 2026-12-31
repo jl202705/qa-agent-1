@@ -30,33 +30,33 @@ export type UserFlowOptions = {
   userFlow: string;
   steps: string;
 
-  // optional fields
+  // 可选字段
   assertion?: string;
   effort?: "low" | "high";
   thinkingBudget?: number; // in tokens, default 1024
   auth?: AuthConfig;
   model?: LanguageModel;
   /**
-   * Override the AI mode/gateway/models for this user-flow run only.
-   * Falls back to the global `configure()` values when omitted.
+   * 仅为本次用户流程运行覆盖 AI 模式、网关或模型。
+   * 未设置时回退到全局 `configure()` 值。
    */
   ai?: AIOverride;
 };
 
 /**
- * Configuration for extracting data from a page using AI.
- * The extracted value will be stored under the chosen scope and can be used in subsequent steps.
+ * 使用 AI 从页面提取数据的配置。
+ * 提取出的值会存入所选作用域，后续步骤可以引用。
  */
 export type ExtractionConfig = {
-  /** Key name - the extracted value will be accessible as {{run.keyName}} (local scope) or {{global.keyName}} (global scope) in subsequent steps' data.value */
+  /** 键名——提取出的值可在后续步骤的 data.value 中通过 {{run.keyName}}（本地作用域）或 {{global.keyName}}（全局作用域）引用 */
   as: string;
-  /** Prompt describing what to extract from the page/URL */
+  /** 描述需要从页面或 URL 中提取内容的提示词 */
   prompt: string;
   /**
-   * Where to store the extracted value.
-   * - "local" (default): stored as {{run.as}}, available only within the current runSteps call.
-   * - "global": stored as {{global.as}} and persisted to Redis under the runSteps `executionId`,
-   *   so subsequent runSteps calls with the same executionId can read it. Requires `executionId`.
+   * 提取值的存储位置。
+   * - "local"（默认）：存为 {{run.as}}，仅在当前 runSteps 调用中可用。
+   * - "global"：存为 {{global.as}}，并以 runSteps 的 `executionId` 为键持久化到 Redis，
+   *   因此具有相同 executionId 的后续 runSteps 调用可以读取该值。此模式需要 `executionId`。
    */
   scope?: "local" | "global";
 };
@@ -69,14 +69,14 @@ export type Step = {
   isScript?: boolean;
   script?: string;
   moduleId?: string;
-  /** Extract data from page/URL using AI and store as {{run.as}} (local) or {{global.as}} (global) for later use */
+  /** 使用 AI 从页面或 URL 提取数据，并以 {{run.as}}（本地）或 {{global.as}}（全局）的形式存储以供后续使用 */
   extract?: ExtractionConfig;
-  /** Switch the active page before this step runs. 'main' = original tab, 'latest' = most recently opened, or numeric index. */
+  /** 在执行此步骤前切换当前页面。"main" 表示原始标签页，"latest" 表示最新打开的标签页，也可使用数字索引。 */
   switchToTab?: "main" | "latest" | number;
   /**
-   * Override the AI mode/gateway/models for just this step. Lets you mix
-   * snapshot and CUA steps in the same `runSteps` call. Beats both the
-   * `runSteps` call-level `ai` and the global `configure()` value.
+   * 仅为此步骤覆盖 AI 模式、网关或模型。
+   * 可在同一个 `runSteps` 调用中混用 snapshot 和 CUA 步骤。
+   * 优先级高于 `runSteps` 调用级 `ai` 和全局 `configure()` 配置。
    */
   ai?: AIOverride;
 };
@@ -95,16 +95,14 @@ export type AssertionOptions = {
   maxRetries?: number;
   onRetry?: (retryCount: number, previousResult: AssertionResult) => void;
   /**
-   * When true, `runSteps` records a video across the step run and feeds it
-   * to a video-capable Gemini model for assertion. Useful for ephemeral UI
-   * (toasts, banners) that a single screenshot may miss. Standalone `assert`
-   * callers can also pass `videoFilePath` directly.
+   * 为 true 时，`runSteps` 会录制整个步骤运行过程，并将录像交给支持视频的 Gemini 模型进行断言。
+   * 适用于单张截图可能漏掉的短暂 UI（如提示框、横幅）。
+   * 独立调用 `assert` 时也可直接传入 `videoFilePath`。
    */
   video?: boolean;
   /**
-   * Absolute path to a pre-recorded video file (.webm/.mp4) for the
-   * assertion to evaluate. Set by `runSteps` when `video: true`; can also be
-   * supplied by callers who record their own video.
+   * 供断言评估的预录视频文件绝对路径（.webm/.mp4）。
+   * `runSteps` 在 `video: true` 时设置；调用方也可传入自行录制的视频。
    */
   videoFilePath?: string;
 };
@@ -136,7 +134,7 @@ export type RunStepsOptions = {
   userFlow: string;
   steps: Step[];
 
-  // optional fields
+  // 可选字段
   bypassCache?: boolean;
   failAssertionsSilently?: boolean;
   auth?: AuthConfig;
@@ -145,16 +143,15 @@ export type RunStepsOptions = {
   onReasoning?: (step: { id: string; reasoning: string }) => void;
 
   /**
-   * Execution ID to link multiple runSteps calls together.
-   * When provided, {{global.*}} placeholders are persisted to Redis
-   * and shared across all runSteps calls with the same executionId.
-   * Required when using {{global.*}} placeholders.
+   * 用于关联多个 runSteps 调用的执行 ID。
+   * 提供后，{{global.*}} 占位符会持久化到 Redis，
+   * 并由具有相同 executionId 的所有 runSteps 调用共享。
+   * 使用 {{global.*}} 占位符时必须提供。
    */
   executionId?: string;
   /**
-   * Default AI override applied to every step in this call. Individual
-   * `step.ai` overrides take precedence over this; this takes precedence
-   * over the global `configure()` value.
+   * 应用于本次调用中每个步骤的默认 AI 覆盖配置。
+   * 单个 `step.ai` 的优先级高于此配置；此配置的优先级高于全局 `configure()` 值。
    */
   ai?: AIOverride;
 } & (

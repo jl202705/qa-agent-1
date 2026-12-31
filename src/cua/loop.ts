@@ -8,24 +8,24 @@ import { getOpenAIClient } from "./client";
 
 export type RunCUALoopOptions = {
   page: Page;
-  /** Initial natural-language instruction sent to the model. */
+  /** 首次发送给模型的自然语言指令。 */
   instruction: string;
-  /** Maximum number of computer_call turns before giving up. */
+  /** 放弃前允许的最多 computer_call 回合数。 */
   maxSteps: number;
-  /** Abort the loop when this signal fires (maps to step/user-flow timeouts). */
+  /** 此信号触发时中止循环（对应步骤或用户流程超时）。 */
   abortSignal?: AbortSignal;
-  /** Callback fired with any reasoning text surfaced in the model output. */
+  /** 模型输出中出现推理文本时触发的回调。 */
   onReasoning?: (reasoning: string) => void;
-  /** Optional override client (used by tests). */
+  /** 可选的客户端覆盖（用于测试）。 */
   client?: OpenAI;
-  /** Resolved per-call gateway. Must be "none" for CUA. Defaults to "none". */
+  /** 本次调用解析出的网关。CUA 模式必须为 "none"，默认值也是 "none"。 */
   gateway?: AIGateway;
 };
 
 /**
- * Minimal local types for the Responses-API CUA surface. The installed OpenAI
- * SDK typings don't yet include the `computer` tool / `computer_call` item, so
- * we describe just the fields we read. Extra/unknown fields pass through.
+ * Responses API CUA 接口的最小本地类型定义。当前安装的 OpenAI SDK 类型
+ * 尚未包含 `computer` 工具和 `computer_call` 项，因此这里只描述读取的字段。
+ * 未知或额外字段会原样保留。
  */
 type CUAOutputItem = {
   type: string;
@@ -59,15 +59,15 @@ type OpenAIErrorLike = {
 };
 
 /**
- * CUA action-loop.
+ * CUA 操作循环。
  *
- * Protocol (OpenAI Responses API):
- *   1. Send initial instruction + the built-in `computer` tool.
- *   2. Read response.output for a `computer_call` item — if absent, the model is done.
- *   3. Execute each action in the call's `actions` array via Playwright.
- *   4. Take a screenshot, send it back as `computer_call_output` with the same
- *      `call_id`, chaining via `previous_response_id`.
- *   5. Loop until no more `computer_call` items (or maxSteps / abort).
+ * 协议（OpenAI Responses API）：
+ *   1. 发送初始指令和内置 `computer` 工具。
+ *   2. 从 response.output 中读取 `computer_call` 项；若不存在，表示模型已完成。
+ *   3. 通过 Playwright 执行 `actions` 数组中的每个操作。
+ *   4. 截图，并以相同 `call_id` 将截图作为 `computer_call_output` 发回，
+ *      使用 `previous_response_id` 串联上下文。
+ *   5. 持续循环，直到不再出现 `computer_call` 项（或达到 maxSteps / 中止）。
  */
 export async function runCUALoop({
   page,
@@ -81,11 +81,11 @@ export async function runCUALoop({
   const openai = (client ?? getOpenAIClient(gateway ?? "none")) as OpenAIWithResponses;
   const model = getModelId("cua");
 
-  // Current (2026) API: gpt-5.5 uses the simpler `{ type: "computer" }` tool.
-  // The model infers display dimensions from the screenshots it receives, so
-  // no display_width/display_height/environment are sent in the tool spec.
-  // (The legacy `computer_use_preview` tool + `computer-use-preview` model is
-  // scheduled for shutdown on 2026-07-23.)
+  // 当前（2026 年）API：gpt-5.5 使用更简单的 `{ type: "computer" }` 工具。
+  // 模型会根据收到的截图推断显示尺寸，因此工具规范中不发送
+  // display_width/display_height/environment。
+  // （旧版 `computer_use_preview` 工具和 `computer-use-preview` 模型预计于
+  // 2026-07-23 停用。）
   const tool = { type: "computer" };
 
   const viewport = page.viewportSize() ?? { width: 1280, height: 720 };
@@ -117,8 +117,8 @@ export async function runCUALoop({
       `model=${model} tool=${JSON.stringify(tool)} ` +
       `body=${JSON.stringify(e?.error ?? e?.response?.data ?? e?.body ?? {})}`,
     );
-    // A generic 400 with no `param` usually means the account lacks access to
-    // the CUA model or to the built-in `computer` tool on the Responses API.
+    // 如果返回通用 400 且没有 `param`，通常表示账户无权使用
+    // CUA 模型或 Responses API 的内置 `computer` 工具。
     if (e?.status === 400) {
       logger.error(
         `[cua] if no "param" detail is shown above, verify your OpenAI API key has access to "${model}" ` +
@@ -180,9 +180,9 @@ export async function runCUALoop({
 }
 
 /**
- * Extracts any `message`/`output_text` content from the final response so
- * callers (like `runUserFlow`) can feed it into the assertion-JSON parser.
- * Returns "" if there's no text content.
+ * 从最终响应中提取任何 `message`/`output_text` 内容，
+ * 以便调用方（如 `runUserFlow`）可将其交给断言 JSON 解析器。
+ * 如果不存在文本内容则返回 ""。
  */
 function extractFinalText(response: CUAResponse): string {
   if (typeof response.output_text === "string" && response.output_text.length > 0) {
@@ -210,8 +210,8 @@ function findComputerCall(response: CUAResponse): CUAOutputItem | null {
 }
 
 /**
- * A computer_call may carry either an `actions[]` array (newer shape) or a
- * single `action` object (older shape). Normalize to an array.
+ * computer_call 可以携带 `actions[]` 数组（较新的结构），
+ * 或单个 `action` 对象（较旧的结构）。此处统一转换为数组。
  */
 function extractActions(call: CUAOutputItem): ComputerAction[] {
   if (Array.isArray(call.actions)) return call.actions;
@@ -220,11 +220,10 @@ function extractActions(call: CUAOutputItem): ComputerAction[] {
 }
 
 /**
- * The CUA model often "navigates" by simulating the browser's address-bar
- * shortcut: keypress(Ctrl/Cmd+L) → type(url) → keypress(Enter). Playwright
- * drives the page directly and has no browser chrome, so those keypresses
- * are no-ops and navigation never happens. Detect that 3-action pattern and
- * collapse it into a single `goto` that uses page.goto() under the hood.
+ * CUA 模型常通过模拟浏览器地址栏快捷键进行导航：
+ * keypress(Ctrl/Cmd+L) → type(url) → keypress(Enter)。Playwright
+ * 直接控制页面，没有浏览器 UI，因此这些按键不会生效，页面也不会导航。
+ * 检测到这种三步模式后，将其合并为底层使用 page.goto() 的单个 goto 操作。
  */
 function rewriteAddressBarNavigation(actions: ComputerAction[]): ComputerAction[] {
   const result: ComputerAction[] = [];

@@ -127,7 +127,7 @@ describe("replacePlaceholders", () => {
   });
 
   it("throws when {{run.dynamicEmail}} is used without email config", () => {
-    // resetConfig already called in beforeEach, so no email provider
+    // beforeEach 中已调用 resetConfig，因此没有邮件供应商
     expect(() => replacePlaceholders("Send to {{run.dynamicEmail}}", localValues)).toThrow(
       "Email provider not configured",
     );

@@ -14,7 +14,7 @@ const [response] = await Promise.all([
 ]);
 
 expect(response.status()).toBe(200);
-// next steps
+// 后续步骤
 \`\`\`
 
 **✅ Do:**
@@ -66,7 +66,7 @@ test('creates a user', async ({ page }) => {});
 afterAll(async ({ request }) => {
   if (userId) {
     const res = await request.delete(\`/api/users/\${userId}\`);
-    expect(res.ok()).toBeTruthy(); // Optional assertion
+    expect(res.ok()).toBeTruthy(); // 可选断言
   }
 });
 \`\`\`
@@ -92,7 +92,7 @@ await page.locator('#email').pressSequentially('test@example.com');
 **🚫 Don’t:**
 
 \`\`\`jsx
-await page.fill('#email', 'test@example.com'); // Instant fill, less realistic in playback
+await page.fill('#email', 'test@example.com'); // 立即填充，回放效果不够真实
 \`\`\`
 
 ---

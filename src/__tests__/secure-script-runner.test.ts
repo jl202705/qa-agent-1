@@ -45,7 +45,7 @@ function createMockPage() {
     getByTitle: vi.fn(),
   };
 
-  // Chain methods return mockLocator
+  // 链式方法返回 mockLocator
   for (const m of [
     "first",
     "last",

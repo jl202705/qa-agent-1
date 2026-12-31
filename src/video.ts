@@ -21,9 +21,8 @@ import { resolvePage } from "./utils";
 const VIDEO_MIME_TYPE = "video/webm";
 
 /**
- * Wraps a Playwright `page.screencast` recording for a single video assertion run.
- * Records to a unique file in the configured video directory; the file is
- * intended to be deleted by the caller once assertions complete.
+ * 为单次视频断言运行封装 Playwright `page.screencast` 录像。
+ * 录像会保存到配置的视频目录中的唯一文件；断言完成后由调用方删除。
  */
 export class VideoRecorder {
   private started = false;
@@ -57,7 +56,7 @@ export class VideoRecorder {
       try {
         sizeBytes = (await fs.stat(this.filePath)).size;
       } catch {
-        // File may not exist if save failed; sizeBytes stays null.
+        // 保存失败时文件可能不存在，此时 sizeBytes 保持为 null。
       }
       logger.debug({ path: this.filePath, sizeBytes }, "Video recording stopped");
     } catch (error) {
@@ -70,7 +69,7 @@ export class VideoRecorder {
       await fs.unlink(this.filePath);
       logger.debug(`Deleted video file: ${this.filePath}`);
     } catch (error: unknown) {
-      // ENOENT is fine — file may not have been saved if stop() failed
+      // ENOENT 属于正常情况——stop() 失败时可能没有保存文件
       if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") {
         logger.warn({ err: error }, `Failed to delete video file: ${this.filePath}`);
       }
@@ -102,16 +101,16 @@ async function getGenAI(): Promise<GoogleGenAI> {
       "Video assertions require a direct Gemini API key. Set GOOGLE_GENERATIVE_AI_API_KEY (preferred) or GEMINI_API_KEY in your environment. The video file is uploaded to Gemini's Files API regardless of any configured gateway.",
     );
   }
-  // Dynamic import because @google/genai is shipped as ESM; the passmark
-  // package itself is CommonJS.
+  // 使用动态导入，因为 @google/genai 以 ESM 形式发布，
+  // 而 passmark 包本身是 CommonJS。
   const { GoogleGenAI } = await import("@google/genai");
   _genAI = new GoogleGenAI({ apiKey });
   return _genAI;
 }
 
 /**
- * Uploads a video file to Gemini's Files API and polls until ACTIVE.
- * Returns the file resource that can be referenced from `generateContent`.
+ * 将视频文件上传到 Gemini Files API，并轮询直到状态变为 ACTIVE。
+ * 返回可供 `generateContent` 引用的文件资源。
  */
 export async function uploadVideoToGemini(filePath: string): Promise<{
   name: string;
@@ -163,8 +162,8 @@ export async function uploadVideoToGemini(filePath: string): Promise<{
 }
 
 /**
- * Deletes a previously-uploaded Gemini file. Failures are logged but not thrown
- * so they never mask a real test failure.
+ * 删除此前上传的 Gemini 文件。失败时只记录日志，不抛出异常，
+ * 以免掩盖真正的测试失败。
  */
 export async function deleteGeminiFile(name: string): Promise<void> {
   try {
@@ -177,10 +176,9 @@ export async function deleteGeminiFile(name: string): Promise<void> {
 }
 
 /**
- * Runs an assertion against a video already uploaded to Gemini.
- * Uses Gemini 3 Flash with a structured response schema. Unlike the
- * snapshot/screenshot path, this is a single-model call — Claude does not
- * accept video input, so consensus isn't available here.
+ * 对已上传到 Gemini 的视频执行断言。
+ * 使用 Gemini 3 Flash 和结构化响应模式。与快照/截图路径不同，
+ * 此处只调用单个模型——Claude 不接受视频输入，因此无法使用共识机制。
  */
 export async function assertVideoFile({
   assertion,

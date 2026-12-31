@@ -11,7 +11,7 @@ describe("logger", () => {
   });
 
   it('logger name is "passmark-ai"', () => {
-    // pino exposes bindings() which includes the name
+    // pino 的 bindings() 包含日志名称
     const bindings = logger.bindings();
     expect(bindings.name).toBe("passmark-ai");
   });

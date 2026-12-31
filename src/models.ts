@@ -5,7 +5,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { gateway, type LanguageModel } from "ai";
 import { wrapAISDKModel } from "axiom/ai";
-import { type AIGateway, getConfig } from "./config";
+import { type AIGateway, DEFAULT_GATEWAY, getConfig } from "./config";
 import { isAxiomEnabled } from "./instrumentation";
 
 function wrapModel(model: LanguageModel): LanguageModel {
@@ -92,11 +92,10 @@ function getOpenCodeZenProvider() {
 }
 
 /**
- * Builds the per-provider Cloudflare AI Gateway base URL and (optional)
- * `cf-aig-authorization` header. We route through Cloudflare's native
- * provider paths (not the Unified/OpenAI-compat endpoint) so that
- * provider-specific fields — notably Gemini's `thought_signature` on
- * thinking models — pass through unmodified.
+ * 构建每个供应商的 Cloudflare AI Gateway 基础 URL 和可选的
+ * `cf-aig-authorization` 请求头。这里使用 Cloudflare 原生供应商路径
+ * （而不是 Unified/OpenAI兼容端点），以确保供应商特有字段（尤其是
+ * 思考模型中的 Gemini `thought_signature`）原样透传。
  *
  * @see https://developers.cloudflare.com/ai-gateway/usage/providers/google-ai-studio/
  * @see https://developers.cloudflare.com/ai-gateway/usage/providers/anthropic/
@@ -154,9 +153,9 @@ function getCloudflareAnthropicProvider() {
 }
 
 /**
- * Maps canonical model names to direct Google/Anthropic API names.
- * Only needed where the gateway name differs from the direct provider name.
- * Add new entries here when providers rename or graduate models.
+ * 将规范模型名称映射到 Google/Anthropic 直接 API 名称。
+ * 仅当网关名称与供应商名称不同时需要此映射。
+ * 供应商重命名或正式发布模型时，请在此处新增条目。
  */
 const MODEL_DIRECT_ALIASES: Record<string, string> = {
   "gemini-3-flash": "gemini-3-flash-preview",
@@ -169,8 +168,8 @@ function resolveDirectModelName(modelName: string): string {
 }
 
 /**
- * Maps canonical model IDs (provider/model) to OpenRouter model IDs.
- * OpenRouter uses its own naming — add entries here when they differ from canonical IDs.
+ * 将规范模型 ID（provider/model）映射到 OpenRouter 模型 ID。
+ * OpenRouter 使用自己的命名；与规范 ID 不同时，请在此处新增条目。
  */
 const OPENROUTER_MODEL_ALIASES: Record<string, string> = {
   "google/gemini-3-flash": "google/gemini-3-flash-preview",
@@ -181,8 +180,8 @@ function resolveOpenRouterModelId(modelId: string): string {
 }
 
 /**
- * Maps canonical model IDs (provider/model) to OpenCode Zen model IDs.
- * Zen strips the provider prefix and uses its own naming for some models.
+ * 将规范模型 ID（provider/model）映射到 OpenCode Zen 模型 ID。
+ * Zen 会移除供应商前缀，并对部分模型使用自己的命名。
  */
 const OPENCODEZEN_MODEL_ALIASES: Record<string, string> = {
   "google/gemini-3.1-pro-preview": "gemini-3.1-pro",
@@ -198,34 +197,33 @@ function resolveOpenCodeZenModelId(modelId: string): string {
   if (OPENCODEZEN_MODEL_ALIASES[modelId]) {
     return OPENCODEZEN_MODEL_ALIASES[modelId];
   }
-  // Strip provider prefix: "google/gemini-3-flash" → "gemini-3-flash"
+  // 去除供应商前缀："google/gemini-3-flash" → "gemini-3-flash"
   const slashIndex = modelId.indexOf("/");
   return slashIndex !== -1 ? modelId.slice(slashIndex + 1) : modelId;
 }
 
 /**
- * Resolves a canonical model ID to a LanguageModel instance wrapped with Axiom instrumentation.
- * Input format: "provider/model-name" (e.g. "google/gemini-3-flash")
+ * 将规范模型 ID解析为使用 Axiom 埋点封装的 LanguageModel 实例。
+ * 输入格式："provider/model-name"（例如 "google/gemini-3-flash"）
  *
- * Users always use canonical IDs (gateway-style). When using direct providers,
- * model names are automatically mapped to the correct provider-specific names
- * (e.g. "gemini-3-flash" → "gemini-3-flash-preview" for Google's direct API).
+ * 用户始终使用规范模型 ID（网关风格）。使用直连供应商时，
+ * 模型名称会自动映射为供应商对应名称
+ * （例如 Google 直接 API 将 "gemini-3-flash" 映射为 "gemini-3-flash-preview"）。
  *
- * When gateway is "vercel", routes through the Vercel AI Gateway as-is.
- * When gateway is "openrouter", routes through OpenRouter.
- * When gateway is "cloudflare", routes through Cloudflare AI Gateway using the
- * provider-native paths (google-ai-studio, anthropic) so provider-specific fields
- * like Gemini's thought_signature pass through unchanged.
- * When gateway is "none" (default), creates a direct provider instance with alias resolution.
- * All paths wrap the model with wrapAISDKModel for tracing when Axiom is enabled.
+ * gateway 为 "vercel" 时，直接通过 Vercel AI Gateway 路由。
+ * gateway 为 "openrouter" 时，通过 OpenRouter 路由。
+ * gateway 为 "cloudflare" 时，通过 Cloudflare AI Gateway 的供应商原生路径
+ * （google-ai-studio、anthropic）路由，以确保 Gemini 的 thought_signature 等供应商字段原样透传。
+ * gateway 为 "none" 时，创建直连供应商实例并解析别名；默认使用 OpenRouter。
+ * 启用 Axiom 时，所有路径都会使用 wrapAISDKModel 包装模型以进行追踪。
  *
- * @param modelId - Canonical model id, e.g. "google/gemini-3-flash".
- * @param gatewayOverride - Optional resolved gateway for this call. When omitted,
+ * @param modelId - 规范模型 ID，例如 "google/gemini-3-flash"。
+ * @param gatewayOverride - 本次调用可选的解析网关。未设置时，
  *   falls back to the global `configure()` value. Pass this when a per-step or
  *   per-call `ai` override changes the gateway for a single resolution.
  */
 export function resolveModel(modelId: string, gatewayOverride?: AIGateway): LanguageModel {
-  const gatewayConfig = gatewayOverride ?? getConfig().ai?.gateway ?? "none";
+  const gatewayConfig = gatewayOverride ?? getConfig().ai?.gateway ?? DEFAULT_GATEWAY;
 
   if (gatewayConfig === "vercel") {
     if (!process.env.AI_GATEWAY_API_KEY) {

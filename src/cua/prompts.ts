@@ -1,12 +1,11 @@
 import { RunStepsOptions, Step, UserFlowOptions } from "../types";
 
 /**
- * Build the instruction for a single step in CUA mode.
+ * 构建 CUA 模式下单个步骤的指令。
  *
- * Contract differs from the snapshot prompt: the model sees screenshots (not
- * ARIA trees), has a single built-in `computer` tool, and issues coordinate-based
- * actions. Keep the instruction concise — OpenAI's CUA model does its own visual
- * reasoning, so we don't need to enumerate tools.
+ * 此协议与快照提示词不同：模型看到的是截图（不是 ARIA 树），
+ * 只能使用单个内置 `computer` 工具，并发出基于坐标的操作。
+ * 指令应保持简洁——OpenAI CUA 模型会自行进行视觉推理，无需枚举所有工具。
  */
 export const buildRunStepsPromptCUA = ({
   auth,
@@ -71,7 +70,7 @@ If a login screen appears, use:
 };
 
 /**
- * Build the instruction for a full user flow in CUA mode.
+ * 构建 CUA 模式下完整用户流程的指令。
  */
 export const buildRunUserFlowPromptCUA = ({
   userFlow,

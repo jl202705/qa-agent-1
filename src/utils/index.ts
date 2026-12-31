@@ -20,9 +20,9 @@ import {
 import type { TabManager } from "./tab-manager";
 
 /**
- * Resolves a `Page | TabManager` to the currently-active Playwright Page.
- * Call this every time you need the page, so tab-switches mid-operation
- * (e.g. during a polling wait) are reflected on the very next access.
+ * 将 `Page | TabManager` 解析为当前活动的 Playwright 页面。
+ * 每次需要页面时都应调用此函数，以便操作中途切换标签页后
+ * （例如轮询等待期间）下一次访问能立即反映最新状态。
  */
 export const resolvePage = (input: PageInput): Page =>
   typeof (input as TabManager).active === "function"
@@ -74,14 +74,14 @@ export const safeSnapshot = async (input: PageInput, timeout = SNAPSHOT_TIMEOUT)
   } catch (err: unknown) {
     if (err instanceof Error && err.message === "timeout") {
       logger.debug("Snapshot timed out, retrying once...");
-      // retry once
+      // 重试一次
       return await attempt();
     }
     throw err;
   }
 };
 
-/** Deterministic short hash for Redis keys */
+/** 用于 Redis 键的确定性短哈希 */
 export function flowKey(
   flow: string,
   {
@@ -94,7 +94,7 @@ export function flowKey(
     ? createHash("sha256").update(secret).update("\x00").update(flow).digest()
     : createHash("sha256").update(flow).digest();
 
-  // base64url without padding
+  // 无填充的 base64url
   const b64url = h.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
   const short = b64url.slice(0, length);
@@ -115,11 +115,11 @@ export async function runLocatorCode(input: PageInput, code: string): Promise<vo
 }
 
 /**
- * Waits for the DOM to stabilize by observing mutations.
- * Resolves when no mutations have occurred for the specified idle time.
- * @param page The Playwright page instance
- * @param idleTime Time in ms to wait after last mutation before considering DOM stable (default: 500ms)
- * @param timeout Maximum time to wait for stabilization (default: 5000ms)
+ * 通过观察 DOM 变化等待页面稳定。
+ * 在指定空闲时间内没有发生变化时返回。
+ * @param page Playwright 页面实例
+ * @param idleTime 自上次变化后等待多长时间（毫秒）才认为 DOM 已稳定（默认 500ms）
+ * @param timeout 等待稳定的最长时间（默认 5000ms）
  */
 export async function waitForDOMStabilization(
   input: PageInput,
@@ -135,10 +135,9 @@ export async function waitForDOMStabilization(
       await resolvePage(input).evaluate(
         ({ idleTime, timeout }) => {
           return new Promise<void>((resolve) => {
-            // document.body can be null mid-navigation (new document created,
-            // <body> not parsed yet). MutationObserver.observe() would throw a
-            // TypeError on a null target — skip stabilization in that case;
-            // the caller's next step will trigger its own waits.
+            // 导航过程中 document.body 可能为 null（新文档已创建，但 <body> 尚未解析）。
+            // MutationObserver.observe() 对 null 目标会抛出 TypeError；
+            // 此时跳过稳定性等待，调用方的下一步骤会自行触发等待。
             // @ts-expect-error document exists in browser context via page.evaluate
             if (!document.body) {
               resolve();
@@ -167,14 +166,14 @@ export async function waitForDOMStabilization(
               characterData: true,
             });
 
-            // Start the idle timer immediately in case no mutations occur
+            // 无变化时立即启动空闲计时器
             timeoutId = setTimeout(() => {
               observer.disconnect();
               clearTimeout(overallTimeoutId);
               resolve();
             }, idleTime);
 
-            // Overall timeout to prevent hanging indefinitely
+            // 整体超时，防止无限等待
             overallTimeoutId = setTimeout(() => {
               observer.disconnect();
               clearTimeout(timeoutId);
@@ -185,16 +184,16 @@ export async function waitForDOMStabilization(
         { idleTime, timeout },
       );
     } catch (error: unknown) {
-      // If execution context was destroyed due to navigation, wait for load state
+      // 导航导致执行上下文被销毁时，等待加载状态就绪
       if (
         (error instanceof Error && error.message?.includes("Execution context was destroyed")) ||
         (error instanceof Error && error.message?.includes("navigation"))
       ) {
-        // Navigation occurred - wait for the page to be ready
+        // 已发生导航，等待页面就绪
         await resolvePage(input).waitForLoadState("domcontentloaded").catch(() => { });
         return;
       }
-      // Re-throw other errors
+      // 重新抛出其他错误
       throw error;
     }
   };
@@ -218,20 +217,20 @@ const waitConditionSchema = z.object({
 });
 
 /**
- * Waits for a condition to be met by polling AI with screenshots.
- * Uses gemini-2.5-flash to evaluate the condition.
- * Uses exponential backoff to reduce checks during long UI processes.
+ * 通过截图轮询 AI 来等待条件满足。
+ * 使用 gemini-2.5-flash 判断条件。
+ * 使用指数退避，减少长时间 UI 流程中的检查次数。
  *
- * @param options - Configuration options for waiting
- * @param options.page - The Playwright page instance
- * @param options.condition - The condition string to wait for
- * @param options.previousSteps - Array of previous step descriptions for context
- * @param options.currentStep - The current step being executed
- * @param options.nextStep - The next step to be executed (for context)
- * @param options.initialInterval - Initial interval between polls in ms (default: 1000)
- * @param options.maxInterval - Maximum interval between polls in ms (default: 10000)
- * @param options.timeout - Maximum time to wait in ms (default: 30000)
- * @returns Promise<WaitConditionResult> with the final condition result
+ * @param options - 等待配置
+ * @param options.page - Playwright 页面实例
+ * @param options.condition - 待满足的条件字符串
+ * @param options.previousSteps - 用于上下文的前序步骤描述数组
+ * @param options.currentStep - 当前正在执行的步骤
+ * @param options.nextStep - 后续步骤（用于上下文）
+ * @param options.initialInterval - 初始轮询间隔（毫秒，默认 1000）
+ * @param options.maxInterval - 最大轮询间隔（毫秒，默认 10000）
+ * @param options.timeout - 最长等待时间（毫秒，默认 30000）
+ * @returns Promise<WaitConditionResult>，包含最终条件判断结果
  *
  * @example
  * ```typescript
@@ -342,20 +341,20 @@ Analyze the attached before and after screenshots and determine if the wait cond
         `Condition not met yet: ${result.reasoning}. Retrying in ${currentInterval}ms...`,
       );
 
-      // Wait before next poll
+      // 等待下一次轮询
       await new Promise((resolve) => setTimeout(resolve, currentInterval));
 
-      // Exponential backoff: double the interval, capped at maxInterval
+      // 指数退避：间隔翻倍，但不超过 maxInterval
       currentInterval = Math.min(currentInterval * 2, maxInterval);
     } catch (error) {
       logger.error({ err: error }, "Error checking condition");
-      // Wait before retry on error
+      // 出错后等待再重试
       await new Promise((resolve) => setTimeout(resolve, currentInterval));
       currentInterval = Math.min(currentInterval * 2, maxInterval);
     }
   }
 
-  // Timeout reached, do one final check
+  // 已到超时时间，再执行一次最终检查
   const finalResult = await checkCondition();
   if (!finalResult.conditionMet) {
     logger.warn(`Wait condition timed out after ${timeout}ms: ${finalResult.reasoning}`);
@@ -364,8 +363,8 @@ Analyze the attached before and after screenshots and determine if the wait cond
 }
 
 /**
- * Verifies if an action had an observable effect by comparing accessibility snapshots.
- * Returns true if the action likely succeeded, false if it appears to have silently failed.
+ * 通过比较无障碍快照判断操作是否产生可观察效果。
+ * 如果操作很可能成功则返回 true；如果看似静默失败则返回 false。
  */
 export async function verifyActionEffect(
   input: PageInput,
@@ -374,14 +373,14 @@ export async function verifyActionEffect(
 ): Promise<{ success: boolean }> {
   await waitForDOMStabilization(input); // Ensure DOM is stable before taking snapshot
 
-  // Actions that don't necessarily cause visible changes
+  // 某些操作不一定会导致可见变化
   if (action === "hover" || action === "waitForText") {
     return { success: true };
   }
 
   const snapshotAfter = await safeSnapshot(input);
 
-  // If snapshots are identical, the action likely had no effect
+  // 快照完全相同时，操作很可能没有产生效果
   if (snapshotBefore.trim() === snapshotAfter.trim()) {
     throw new Error(`Action "${action}" appears to have had no effect on the page.`);
   }
@@ -390,12 +389,12 @@ export async function verifyActionEffect(
 }
 
 /**
- * Generates a random unique 10-digit phone number.
+ * 生成一个随机且唯一的 10 位电话号码。
  */
 export function generatePhoneNumber(): string {
-  // First digit should be 1-9 to avoid leading zero
+  // 首位应为 1-9，避免以零开头
   const firstDigit = Math.floor(Math.random() * 9) + 1;
-  // Remaining 9 digits can be 0-9
+  // 剩余 9 位可以是 0-9
   const remainingDigits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)).join("");
   return `${firstDigit}${remainingDigits}`;
 }

@@ -6,14 +6,14 @@ import { resolvePage } from "./index";
 import type { PageInput } from "../types";
 
 // =============================================================================
-// ALLOWED METHODS CONFIGURATION
+// 允许的方法配置
 // =============================================================================
 
 /**
- * Methods that can be called directly on `page` to start a locator chain.
+ * 可直接在 `page` 上调用以开启定位器链的方法。
  */
 const ALLOWED_START_METHODS = new Set([
-  // Locator methods
+  // 定位器方法
   "locator",
   "getByRole",
   "getByText",
@@ -22,47 +22,47 @@ const ALLOWED_START_METHODS = new Set([
   "getByTestId",
   "getByAltText",
   "getByTitle",
-  // Frame methods
+  // Frame 方法
   "frameLocator",
 ]);
 
 /**
- * Assertion methods that can be called on expect(locator).
+ * 可对 expect(locator) 调用的断言方法。
  */
 const ALLOWED_EXPECT_ASSERTION_METHODS = new Set([
-  // Text assertions
+  // 文本断言
   "toContainText",
   "toHaveText",
-  // Visibility assertions
+  // 可见性断言
   "toBeVisible",
   "toBeHidden",
-  // State assertions
+  // 状态断言
   "toBeEnabled",
   "toBeDisabled",
   "toBeChecked",
   "toBeEditable",
   "toBeEmpty",
   "toBeFocused",
-  // Attribute assertions
+  // 属性断言
   "toHaveAttribute",
   "toHaveClass",
   "toHaveCSS",
   "toHaveId",
-  // Value assertions
+  // 值断言
   "toHaveValue",
   "toHaveValues",
-  // Count assertions
+  // 数量断言
   "toHaveCount",
-  // Screenshot assertions
+  // 截图断言
   "toHaveScreenshot",
-  // Attached assertions
+  // 附加断言
   "toBeAttached",
-  // Role assertions
+  // 角色断言
   "toHaveRole",
-  // Accessible name/description
+  // 无障碍名称或描述
   "toHaveAccessibleName",
   "toHaveAccessibleDescription",
-  // Generic assertions
+  // 通用断言
   "toBe",
   "toEqual",
   "toBeTruthy",
@@ -77,9 +77,9 @@ const ALLOWED_EXPECT_ASSERTION_METHODS = new Set([
 ]);
 
 /**
- * Methods that can be chained on a locator to refine selection.
- * Note: `and` and `or` are excluded because they require locator arguments,
- * which cannot be created as literals in the current implementation.
+ * 可在定位器上链式调用以进一步缩小选择范围的方法。
+ * 注意：排除 `and` 和 `or`，因为它们需要定位器参数，
+ * 而当前实现无法将其作为字面量创建。
  */
 const ALLOWED_LOCATOR_CHAIN_METHODS = new Set([
   "first",
@@ -97,9 +97,9 @@ const ALLOWED_LOCATOR_CHAIN_METHODS = new Set([
 ]);
 
 /**
- * Action methods that perform interactions (must be last in chain).
- * Note: `dragTo` is excluded because it requires a locator argument,
- * which cannot be created as a literal in the current implementation.
+ * 执行交互的操作方法（必须位于链的末尾）。
+ * 注意：排除 `dragTo`，因为它需要定位器参数，
+ * 而当前实现无法将其作为字面量创建。
  */
 const ALLOWED_ACTION_METHODS = new Set([
   "click",
@@ -128,92 +128,92 @@ const ALLOWED_ACTION_METHODS = new Set([
 ]);
 
 /**
- * Methods that can be called directly on `page` (not locator chains).
- * These are page-level operations like navigation, waits, etc.
- * Note: `waitForFunction` is excluded because it requires a function argument,
- * which cannot be created as a literal in the current implementation.
+ * 可直接在 `page` 上调用的方法（不属于定位器链）。
+ * 包括导航、等待等页面级操作。
+ * 注意：排除 `waitForFunction`，因为它需要函数参数，
+ * 而当前实现无法将其作为字面量创建。
  */
 const ALLOWED_PAGE_METHODS = new Set([
-  // Navigation
+  // 导航
   "goto",
   "reload",
   "goBack",
   "goForward",
-  // Waits
+  // 等待
   "waitForLoadState",
   "waitForURL",
   "waitForTimeout",
   "waitForSelector",
-  // Page state
+  // 页面状态
   "title",
   "url",
   "content",
-  // Screenshots
+  // 截图
   "screenshot",
-  // Other
+  // 其他
   "close",
   "bringToFront",
   "setViewportSize",
 ]);
 
 /**
- * Methods that can be called on page.keyboard
+ * 可对 page.keyboard 调用的方法
  */
 const ALLOWED_KEYBOARD_METHODS = new Set(["press", "type", "down", "up", "insertText"]);
 
 /**
- * Methods that can be called on page.mouse
+ * 可对 page.mouse 调用的方法
  */
 const ALLOWED_MOUSE_METHODS = new Set(["click", "dblclick", "down", "up", "move", "wheel"]);
 
 /**
- * Methods that can be called on context (BrowserContext).
- * Accessed via page.context() internally.
+ * 可对 context（BrowserContext）调用的方法。
+ * 内部通过 page.context() 访问。
  */
 const ALLOWED_CONTEXT_METHODS = new Set([
-  // Cookies
+  // Cookie
   "cookies",
   "addCookies",
   "clearCookies",
-  // Storage
+  // 存储
   "storageState",
-  // Permissions
+  // 权限
   "clearPermissions",
-  // Geolocation
+  // 地理位置
   "setGeolocation",
-  // Other
+  // 其他
   "setOffline",
   "waitForEvent",
 ]);
 
 /**
- * Methods that can be called on browser.
- * Accessed via page.context().browser() internally.
+ * 可对 browser 调用的方法。
+ * 内部通过 page.context().browser() 访问。
  */
 const ALLOWED_BROWSER_METHODS = new Set(["isConnected", "version"]);
 
 /**
- * Methods that can be called on console for logging.
+ * 可对 console 调用的日志方法。
  */
 const ALLOWED_CONSOLE_METHODS = new Set(["log"]);
 
 /**
- * Methods that can be called on Response objects from fetch.
+ * 可对 fetch 返回的 Response 对象调用的方法。
  */
 const ALLOWED_RESPONSE_METHODS = new Set(["json", "text", "arrayBuffer", "blob"]);
 
 /**
- * HTTP methods allowed in fetch requests.
+ * fetch 请求允许使用的 HTTP 方法。
  */
 const ALLOWED_FETCH_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
 
 /**
- * Hosts that are blocked for fetch requests (localhost/loopback).
+ * fetch 请求中被阻止的主机（localhost/回环地址）。
  */
 const BLOCKED_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]", "::1"]);
 
 /**
- * Reserved variable names that cannot be used in user scripts.
+ * 用户脚本中禁止使用的保留变量名。
  */
 const RESERVED_VARIABLE_NAMES = new Set([
   "page",
@@ -230,15 +230,15 @@ const RESERVED_VARIABLE_NAMES = new Set([
 ]);
 
 /**
- * Constructors allowed in computed expressions.
- * Only safe, side-effect-free constructors are permitted.
+ * 计算表达式中允许使用的构造函数。
+ * 仅允许安全且无副作用的构造函数。
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ALLOWED_CONSTRUCTORS = new Map<string, new (...args: any[]) => any>([["URL", URL]]);
 
 /**
- * Properties/methods allowed per computed type.
- * Maps constructor name → Set of allowed property/method names.
+ * 每种计算类型允许使用的属性和方法。
+ * 将构造函数名称映射到允许使用的属性或方法名称集合。
  */
 const ALLOWED_COMPUTED_PROPERTIES = new Map<string, Set<string>>([
   ["URL", new Set(["searchParams"])],
@@ -246,26 +246,26 @@ const ALLOWED_COMPUTED_PROPERTIES = new Map<string, Set<string>>([
 ]);
 
 /**
- * Binary operators allowed in computed expressions.
+ * 计算表达式中允许使用的二元运算符。
  */
 const ALLOWED_BINARY_OPERATORS = new Set(["+"]);
 
 /**
- * Getter methods that should auto-log their return values.
- * These are read-only methods that return data without side effects.
+ * 应自动记录返回值的 getter 方法。
+ * 这些只读方法返回数据且没有副作用。
  */
 const GETTER_METHODS = new Set([
-  // Browser getters
+  // 浏览器 getter
   "version",
   "isConnected",
-  // Context getters
+  // 上下文 getter
   "cookies",
   "storageState",
-  // Page getters
+  // 页面 getter
   "title",
   "url",
   "content",
-  // Locator getters
+  // 定位器 getter
   "textContent",
   "innerText",
   "innerHTML",
@@ -278,7 +278,7 @@ const GETTER_METHODS = new Set([
 ]);
 
 // =============================================================================
-// AST NODE TYPES (from acorn)
+// AST 节点类型（来自 acorn）
 // =============================================================================
 
 interface AcornLiteral extends Node {
@@ -379,7 +379,7 @@ interface AcornBinaryExpression extends Node {
 }
 
 // =============================================================================
-// STEP TYPE
+// 步骤类型
 // =============================================================================
 
 interface ParsedStep {
@@ -430,7 +430,7 @@ interface ParsedConsoleChain {
 
 interface ParsedExpectChain {
   type: "expect";
-  locatorSteps: ParsedStep[]; // The locator chain inside expect()
+  locatorSteps: ParsedStep[]; // expect() 内部的定位器链
   assertionMethod: string;
   assertionArgs: unknown[];
   negated: boolean; // true if .not is used
@@ -438,7 +438,7 @@ interface ParsedExpectChain {
 
 interface ParsedExpectValueChain {
   type: "expectValue";
-  variableName: string; // The variable name to expect on
+  variableName: string; // 要断言的变量名
   propertyPath: string[]; // Property path like ["url"] for data.url
   assertionMethod: string;
   assertionArgs: unknown[];
@@ -447,7 +447,7 @@ interface ParsedExpectValueChain {
 
 interface ParsedExpectLiteralChain {
   type: "expectLiteral";
-  literalValue: unknown; // The literal value to expect on (string, number, boolean, etc.)
+  literalValue: unknown; // 要断言的字面量（字符串、数字、布尔值等）
   assertionMethod: string;
   assertionArgs: unknown[];
   negated: boolean;
@@ -473,7 +473,7 @@ interface ParsedResponseMethodChain {
 interface ParsedVariableDeclaration {
   type: "variableDeclaration";
   name: string;
-  value: ParsedChain; // The expression being assigned
+  value: ParsedChain; // 正在赋值的表达式
 }
 
 type ParsedChain =
@@ -492,7 +492,7 @@ type ParsedChain =
   | ParsedVariableDeclaration;
 
 // =============================================================================
-// COMPUTED EXPRESSION TYPES
+// 计算表达式类型
 // =============================================================================
 
 interface ParsedLiteralExpression {
@@ -541,7 +541,7 @@ type ParsedSafeExpression =
   | ParsedBinaryExpressionNode;
 
 // =============================================================================
-// ASSERTION HELPER
+// 断言辅助函数
 // =============================================================================
 
 function assert(condition: boolean, message: string): asserts condition {
@@ -551,18 +551,18 @@ function assert(condition: boolean, message: string): asserts condition {
 }
 
 // =============================================================================
-// URL VALIDATION FOR FETCH
+// fetch 的 URL 验证
 // =============================================================================
 
 /**
- * Check if a hostname is blocked (localhost, loopback, private IPs).
+ * 检查主机名是否被阻止（localhost、回环地址或私有 IP）。
  */
 function isBlockedHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
   if (BLOCKED_HOSTS.has(lower)) return true;
-  // Block 127.x.x.x range
+  // 阻止 127.x.x.x 网段
   if (/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(lower)) return true;
-  // Block private IP ranges
+  // 阻止私有 IP 网段
   if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(lower)) return true;
   if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(lower)) return true;
   if (/^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(lower)) return true;
@@ -570,8 +570,8 @@ function isBlockedHost(hostname: string): boolean {
 }
 
 /**
- * Validate a URL for fetch requests.
- * Only allows http/https and blocks localhost/private IPs.
+ * 验证 fetch 请求使用的 URL。
+ * 仅允许 http/https，并阻止 localhost 和私有 IP。
  */
 function validateFetchUrl(url: string): void {
   let parsed: URL;
@@ -581,29 +581,29 @@ function validateFetchUrl(url: string): void {
     throw new Error(`[SecureScriptRunner] Invalid URL: "${url}"`);
   }
 
-  // Only allow http and https
+  // 仅允许 http 和 https
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new Error(
       `[SecureScriptRunner] URL must use http or https protocol, got: ${parsed.protocol}`,
     );
   }
 
-  // Block localhost and private IPs
+  // 阻止 localhost 和私有 IP
   if (isBlockedHost(parsed.hostname)) {
     throw new Error(`[SecureScriptRunner] Blocked URL: cannot fetch from ${parsed.hostname}`);
   }
 }
 
 /**
- * Validate that a URL's hostname does not resolve to a blocked IP address.
- * Prevents DNS rebinding attacks where a domain initially passes hostname
- * validation but resolves to a private/loopback IP at connection time.
+ * 验证 URL 主机名不会解析到被阻止的 IP 地址。
+ * 防止 DNS 重绑定攻击：域名首次通过主机名验证，
+ * 但连接时解析到私有或回环 IP。
  */
 async function validateFetchUrlResolution(url: string): Promise<void> {
   const parsed = new URL(url);
   const hostname = parsed.hostname.replace(/^\[|\]$/g, ""); // strip IPv6 brackets
 
-  // Skip if the hostname is already an IP literal (already checked by isBlockedHost)
+  // 主机名已经是 IP 字面量时跳过（isBlockedHost 已检查）
   if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) || hostname.includes(":")) {
     return;
   }
@@ -619,12 +619,12 @@ async function validateFetchUrlResolution(url: string): Promise<void> {
     if (err instanceof Error && err.message.includes("DNS rebinding blocked")) {
       throw err;
     }
-    // DNS resolution failure — let fetch handle it naturally
+    // DNS 解析失败，交由 fetch 自然处理
   }
 }
 
 /**
- * Validate fetch options object.
+ * 验证 fetch 的 options 对象。
  */
 function validateFetchOptions(options: unknown): void {
   if (options === undefined || options === null) return;
@@ -633,7 +633,7 @@ function validateFetchOptions(options: unknown): void {
 
   const opts = options as Record<string, unknown>;
 
-  // Validate method
+  // 验证方法
   if (opts.method !== undefined) {
     assert(typeof opts.method === "string", "method must be a string");
     const method = opts.method.toUpperCase();
@@ -643,7 +643,7 @@ function validateFetchOptions(options: unknown): void {
     );
   }
 
-  // Validate headers
+  // 验证请求头
   if (opts.headers !== undefined) {
     assert(
       typeof opts.headers === "object" && !Array.isArray(opts.headers),
@@ -654,7 +654,7 @@ function validateFetchOptions(options: unknown): void {
     }
   }
 
-  // Validate body (string for JSON, or will auto-serialize objects)
+  // 验证请求体（字符串形式的 JSON，或将对象自动序列化）
   if (opts.body !== undefined) {
     assert(
       typeof opts.body === "string" || (typeof opts.body === "object" && opts.body !== null),
@@ -668,8 +668,8 @@ function validateFetchOptions(options: unknown): void {
 // =============================================================================
 
 /**
- * Convert an AST node to a readable string representation for error messages.
- * This helps users understand what code caused the error.
+ * 将 AST 节点转换为易读字符串，以生成错误消息。
+ * 便于用户理解是哪段代码导致错误。
  */
 function nodeToString(node: Node): string {
   switch (node.type) {
@@ -739,18 +739,18 @@ function nodeToString(node: Node): string {
 }
 
 // =============================================================================
-// SAFE LITERAL EVALUATION
+// 安全字面量求值
 // =============================================================================
 
 /**
- * Only allow JSON-like literal values (string/number/boolean/null/regex/arrays/objects).
- * No identifiers, function calls, template literals with expressions, etc.
+ * 仅允许类似 JSON 的字面量（字符串、数字、布尔值、null、正则、数组、对象）。
+ * 不允许标识符、函数调用、带表达式的模板字面量等。
  */
 function evalSafeLiteral(node: Node): unknown {
   switch (node.type) {
     case "Literal": {
       const literal = node as AcornLiteral;
-      // acorn uses Literal for string/number/bool/null and also RegExp in node.regex
+      // acorn 使用 Literal 表示字符串、数字、布尔值和 null，正则信息放在 node.regex
       if (literal.regex) {
         return new RegExp(literal.regex.pattern, literal.regex.flags);
       }
@@ -786,7 +786,7 @@ function evalSafeLiteral(node: Node): unknown {
       return out;
     }
     case "UnaryExpression": {
-      // Handle negative numbers like -1
+      // 处理负数（例如 -1）
       const unary = node as Node & {
         operator: string;
         argument: Node;
@@ -802,14 +802,14 @@ function evalSafeLiteral(node: Node): unknown {
       );
     }
     case "TemplateLiteral": {
-      // Handle simple template literals without expressions (e.g., `hello`)
+      // 处理不包含表达式的简单模板字面量（例如 `hello`）
       const template = node as AcornTemplateLiteral;
       if (template.expressions.length > 0) {
         throw new Error(
           `Template literals with expressions are not allowed: "${nodeToString(node)}". Use regular string literals instead.`,
         );
       }
-      // Concatenate all quasi values (for simple templates, there's just one)
+      // 拼接所有 quasi 值（简单模板通常只有一个）
       return template.quasis.map((q) => q.value.cooked ?? q.value.raw).join("");
     }
     default:
@@ -820,9 +820,9 @@ function evalSafeLiteral(node: Node): unknown {
 }
 
 /**
- * Check if a node is a literal value that can be safely evaluated.
- * This includes: Literal, ArrayExpression, ObjectExpression, TemplateLiteral (without expressions),
- * and UnaryExpression (for negative numbers like -1).
+ * 检查节点是否为可安全求值的字面量。
+ * 包括 Literal、ArrayExpression、ObjectExpression、
+ * 不含表达式的 TemplateLiteral，以及负数所用的 UnaryExpression（如 -1）。
  */
 function isLiteralNode(node: Node): boolean {
   switch (node.type) {
@@ -856,8 +856,8 @@ function isLiteralNode(node: Node): boolean {
 }
 
 /**
- * Evaluate a node as a safe value, allowing variable references in addition to literals.
- * Used for method arguments where variables should be allowed (e.g., page.goto(data.result)).
+ * 将节点求值为安全值，除字面量外也允许变量引用。
+ * 用于允许变量的方法参数（例如 page.goto(data.result)）。
  */
 function evalSafeValue(node: Node, variables?: Map<string, unknown>): unknown {
   if (variables) {
@@ -876,7 +876,7 @@ function evalSafeValue(node: Node, variables?: Map<string, unknown>): unknown {
       return value;
     }
 
-    // Try computed expressions (e.g., "prefix" + variable, new URL(...))
+    // 尝试计算表达式（例如 "prefix" + variable、new URL(...)）
     const computed = parseSafeExpression(node, variables);
     if (computed && computed.kind !== "literal") {
       return evalSafeExpression(computed, variables);
@@ -886,26 +886,26 @@ function evalSafeValue(node: Node, variables?: Map<string, unknown>): unknown {
 }
 
 // =============================================================================
-// COMPUTED EXPRESSION PARSING & EVALUATION
+// 计算表达式解析与求值
 // =============================================================================
 
 const BLOCKED_PROPERTIES = new Set(["constructor", "__proto__", "prototype"]);
 
 /**
- * Parse an AST node into a safe computed expression tree.
- * Returns null if the node doesn't match any computed expression pattern,
- * allowing fallback to the existing parseAllowedChain.
+ * 将 AST 节点解析为安全的计算表达式树。
+ * 如果节点不匹配任何计算表达式模式，则返回 null，
+ * 并回退到现有的 parseAllowedChain。
  */
 function parseSafeExpression(
   node: Node,
   variables?: Map<string, unknown>,
 ): ParsedSafeExpression | null {
-  // Literals
+  // 字面量
   if (isLiteralNode(node)) {
     return { kind: "literal", value: evalSafeLiteral(node) };
   }
 
-  // Variable references (identifiers and member expressions on known variables)
+  // 变量引用（已知变量的标识符和成员表达式）
   if (variables) {
     const chain = tryParseValueChain(node, variables);
     if (chain) {
@@ -917,7 +917,7 @@ function parseSafeExpression(
     }
   }
 
-  // new Constructor(args) — e.g., new URL(expr)
+  // new Constructor(args)——例如 new URL(expr)
   if (node.type === "NewExpression") {
     const newExpr = node as AcornNewExpression;
     if (newExpr.callee.type !== "Identifier") return null;
@@ -933,7 +933,7 @@ function parseSafeExpression(
     return { kind: "newExpression", constructorName: ctorName, args };
   }
 
-  // Method call: expr.method(args) — e.g., searchParams.toString()
+  // 方法调用：expr.method(args)——例如 searchParams.toString()
   if (node.type === "CallExpression") {
     const call = node as AcornCallExpression;
     if (call.callee.type === "MemberExpression") {
@@ -943,9 +943,9 @@ function parseSafeExpression(
       const methodName = (member.property as AcornIdentifier).name;
       if (BLOCKED_PROPERTIES.has(methodName)) return null;
 
-      // If the object is a variable holding a Response, bail out so
-      // parseAllowedChain → executeChain handles it (which properly awaits
-      // async methods like .json() / .text()).
+      // 如果对象是持有 Response 的变量，则交由
+      // parseAllowedChain → executeChain 处理，以便正确等待
+      // .json() / .text() 等异步方法。
       if (
         member.object.type === "Identifier" &&
         variables?.has((member.object as AcornIdentifier).name) &&
@@ -968,7 +968,7 @@ function parseSafeExpression(
     return null;
   }
 
-  // Property access: expr.prop — e.g., url.searchParams
+  // 属性访问：expr.prop——例如 url.searchParams
   if (node.type === "MemberExpression") {
     const member = node as AcornMemberExpression;
     if (member.computed) return null;
@@ -981,7 +981,7 @@ function parseSafeExpression(
     return { kind: "propertyAccess", object: objExpr, property: propName };
   }
 
-  // Binary expression: left + right
+  // 二元表达式：left + right
   if (node.type === "BinaryExpression") {
     const bin = node as AcornBinaryExpression;
     if (!ALLOWED_BINARY_OPERATORS.has(bin.operator)) return null;
@@ -997,8 +997,8 @@ function parseSafeExpression(
 }
 
 /**
- * Validate that a property/method access on a computed value is allowed.
- * Enforces type-specific allowlists at runtime.
+ * 验证计算值上的属性或方法访问是否允许。
+ * 在运行时强制执行类型特定的白名单。
  */
 function validateComputedAccess(obj: unknown, propOrMethod: string): void {
   if (BLOCKED_PROPERTIES.has(propOrMethod)) {
@@ -1027,7 +1027,7 @@ function validateComputedAccess(obj: unknown, propOrMethod: string): void {
     return;
   }
 
-  // Allow property access on plain objects (e.g. JSON response data)
+  // 允许访问普通对象的属性（例如 JSON 响应数据）
   if (
     obj !== null &&
     obj !== undefined &&
@@ -1043,7 +1043,7 @@ function validateComputedAccess(obj: unknown, propOrMethod: string): void {
 }
 
 /**
- * Evaluate a parsed safe expression tree at runtime.
+ * 在运行时对已解析的安全表达式树进行求值。
  */
 function evalSafeExpression(expr: ParsedSafeExpression, variables: Map<string, unknown>): unknown {
   switch (expr.kind) {
@@ -1121,12 +1121,12 @@ function evalSafeExpression(expr: ParsedSafeExpression, variables: Map<string, u
 }
 
 // =============================================================================
-// CHAIN PARSING
+// 链式解析
 // =============================================================================
 
 /**
- * Parse a locator chain starting from page, e.g., "page.getByRole(...).first()"
- * Returns the parsed steps.
+ * 从 page 开始解析定位器链，例如 "page.getByRole(...).first()"。
+ * 返回解析后的步骤。
  */
 function parseLocatorChain(node: Node): ParsedStep[] {
   const steps: ParsedStep[] = [];
@@ -1147,7 +1147,7 @@ function parseLocatorChain(node: Node): ParsedStep[] {
     assert(prop.type === "Identifier", "Method name must be an identifier");
     const method = (prop as AcornIdentifier).name;
 
-    // Arguments must be safe literals
+    // 参数必须是安全字面量
     const args = call.arguments.map((a) => evalSafeLiteral(a));
 
     steps.push({ method, args });
@@ -1196,39 +1196,39 @@ function parseAllowedChain(exprNode: Node, variables?: Map<string, unknown>): Pa
 
   const topCall = exprNode as AcornCallExpression;
 
-  // Check for expect() patterns (including negated and value-based)
+  // 检查 expect() 模式（包括否定断言和值断言）
   const expectResult = tryParseExpectChain(topCall, variables);
   if (expectResult) return expectResult;
 
-  // Check for page.keyboard.xxx() pattern
+  // 检查 page.keyboard.xxx() 模式
   const keyboardResult = tryParseKeyboardChain(topCall);
   if (keyboardResult) return keyboardResult;
 
-  // Check for page.mouse.xxx() pattern
+  // 检查 page.mouse.xxx() 模式
   const mouseResult = tryParseMouseChain(topCall);
   if (mouseResult) return mouseResult;
 
-  // Check for page.method() pattern (page-level methods like goto, reload)
+  // 检查 page.method() 模式（goto、reload 等页面级方法）
   const pageMethodResult = tryParsePageMethodChain(topCall, variables);
   if (pageMethodResult) return pageMethodResult;
 
-  // Check for context.xxx() pattern
+  // 检查 context.xxx() 模式
   const contextResult = tryParseContextChain(topCall);
   if (contextResult) return contextResult;
 
-  // Check for browser.xxx() pattern
+  // 检查 browser.xxx() 模式
   const browserResult = tryParseBrowserChain(topCall);
   if (browserResult) return browserResult;
 
-  // Check for console.xxx() pattern
+  // 检查 console.xxx() 模式
   const consoleResult = tryParseConsoleChain(topCall, variables);
   if (consoleResult) return consoleResult;
 
-  // Check for fetch() pattern
+  // 检查 fetch() 模式
   const fetchResult = tryParseFetchChain(topCall);
   if (fetchResult) return fetchResult;
 
-  // Check for response method pattern (variable.json(), variable.text())
+  // 检查响应方法模式（variable.json()、variable.text()）
   if (variables) {
     const responseMethodResult = tryParseResponseMethodChain(topCall, variables);
     if (responseMethodResult) return responseMethodResult;
@@ -1263,7 +1263,7 @@ function tryParseExpectChain(
   let assertionMethod: string = "";
   let negated = false;
 
-  // Check for negated pattern: expect(locator).not.toBeVisible()
+  // 检查否定模式：expect(locator).not.toBeVisible()
   // Structure: CallExpr { callee: MemberExpr { object: MemberExpr { object: CallExpr(expect), property: "not" }, property: "toBeVisible" } }
   if (
     topMember.object.type === "MemberExpression" &&
@@ -1282,7 +1282,7 @@ function tryParseExpectChain(
     }
   }
 
-  // Check for regular pattern: expect(locator).toBeVisible()
+  // 检查常规模式：expect(locator).toBeVisible()
   if (
     !expectCall &&
     topMember.object.type === "CallExpression" &&
@@ -1296,20 +1296,20 @@ function tryParseExpectChain(
 
   if (!expectCall) return null;
 
-  // Validate assertion method
+  // 验证断言方法
   assert(
     ALLOWED_EXPECT_ASSERTION_METHODS.has(assertionMethod!),
     `Disallowed assertion method: ${assertionMethod}. Allowed: ${[...ALLOWED_EXPECT_ASSERTION_METHODS].join(", ")}`,
   );
 
-  // Get assertion arguments
+  // 获取断言参数
   const assertionArgs = topCall.arguments.map((a) => evalSafeLiteral(a));
 
-  // Parse the argument inside expect()
+  // 解析 expect() 内的参数
   assert(expectCall.arguments.length === 1, "expect() must have exactly one argument");
   const expectArg = expectCall.arguments[0];
 
-  // Check if the argument is a variable reference (possibly with property access)
+  // 检查参数是否为变量引用（可能带属性访问）
   // e.g., expect(data) or expect(data.url) or expect(response.status)
   const valueChain = tryParseValueChain(expectArg, variables);
   if (valueChain) {
@@ -1323,7 +1323,7 @@ function tryParseExpectChain(
     };
   }
 
-  // Check if the argument is a literal value (string, number, boolean, etc.)
+  // 检查参数是否为字面量（字符串、数字、布尔值等）
   // e.g., expect("some string").toBe("expected") or expect(42).toBe(42)
   if (isLiteralNode(expectArg)) {
     const literalValue = evalSafeLiteral(expectArg);
@@ -1336,7 +1336,7 @@ function tryParseExpectChain(
     };
   }
 
-  // Otherwise, try to parse as a locator chain (page.getByRole(), etc.)
+  // 否则尝试将其解析为定位器链（page.getByRole() 等）
   const locatorSteps = parseLocatorChain(expectArg);
   validateLocatorSteps(locatorSteps);
 
@@ -1360,7 +1360,7 @@ function tryParseValueChain(
   // Simple identifier: expect(data)
   if (node.type === "Identifier") {
     const name = (node as AcornIdentifier).name;
-    // Only match if it's a known variable (not page, context, etc.)
+    // 仅匹配已知变量（不包括 page、context 等）
     if (variables && variables.has(name)) {
       return { variableName: name, propertyPath: [] };
     }
@@ -1381,10 +1381,10 @@ function tryParseValueChain(
       current = mem.object;
     }
 
-    // The base should be an identifier (the variable name)
+    // 基础节点应为标识符（变量名）
     if (current.type === "Identifier") {
       const name = (current as AcornIdentifier).name;
-      // Only match if it's a known variable
+      // 仅匹配已知变量
       if (variables && variables.has(name)) {
         return { variableName: name, propertyPath };
       }
@@ -1457,13 +1457,13 @@ function tryParsePageMethodChain(
 
   const member = topCall.callee as AcornMemberExpression;
 
-  // Check if it's page.methodName() where methodName is in ALLOWED_PAGE_METHODS
+  // 检查是否为 page.methodName()，且方法名在 ALLOWED_PAGE_METHODS 中
   if (!isIdentifier(member.object, "page")) return null;
 
   assert(member.property.type === "Identifier", "Page method must be an identifier");
   const method = (member.property as AcornIdentifier).name;
 
-  // Only match if it's a page-level method, not a locator start method
+  // 仅匹配页面级方法，不匹配定位器起始方法
   if (!ALLOWED_PAGE_METHODS.has(method)) return null;
 
   const args = topCall.arguments.map((a) => evalSafeValue(a, variables));
@@ -1484,7 +1484,7 @@ function tryParseContextChain(topCall: AcornCallExpression): ParsedContextChain 
 
   const member = topCall.callee as AcornMemberExpression;
 
-  // Check if it's context.methodName()
+  // 检查是否为 context.methodName()
   if (!isIdentifier(member.object, "context")) return null;
 
   assert(member.property.type === "Identifier", "Context method must be an identifier");
@@ -1513,7 +1513,7 @@ function tryParseBrowserChain(topCall: AcornCallExpression): ParsedBrowserChain 
 
   const member = topCall.callee as AcornMemberExpression;
 
-  // Check if it's browser.methodName()
+  // 检查是否为 browser.methodName()
   if (!isIdentifier(member.object, "browser")) return null;
 
   assert(member.property.type === "Identifier", "Browser method must be an identifier");
@@ -1545,7 +1545,7 @@ function tryParseConsoleChain(
 
   const member = topCall.callee as AcornMemberExpression;
 
-  // Check if it's console.methodName()
+  // 检查是否为 console.methodName()
   if (!isIdentifier(member.object, "console")) return null;
 
   assert(member.property.type === "Identifier", "Console method must be an identifier");
@@ -1570,7 +1570,7 @@ function tryParseConsoleChain(
  * Try to parse fetch(url, options?) pattern.
  */
 function tryParseFetchChain(topCall: AcornCallExpression): ParsedFetchChain | null {
-  // Check if it's fetch(url, options?)
+  // 检查是否为 fetch(url, options?)
   if (topCall.callee.type !== "Identifier") return null;
   if ((topCall.callee as AcornIdentifier).name !== "fetch") return null;
 
@@ -1579,14 +1579,14 @@ function tryParseFetchChain(topCall: AcornCallExpression): ParsedFetchChain | nu
     "fetch() requires 1-2 arguments: fetch(url, options?)",
   );
 
-  // Extract URL
+  // 提取 URL
   const urlArg = evalSafeLiteral(topCall.arguments[0]);
   assert(typeof urlArg === "string", "fetch URL must be a string");
 
-  // Validate URL security
+  // 验证 URL 安全性
   validateFetchUrl(urlArg);
 
-  // Extract options if present
+  // 如存在则提取 options
   let options: ParsedFetchChain["options"];
   if (topCall.arguments.length === 2) {
     const optArg = evalSafeLiteral(topCall.arguments[1]);
@@ -1612,7 +1612,7 @@ function tryParseResponseMethodChain(
 
   const member = topCall.callee as AcornMemberExpression;
 
-  // Check if object is a variable identifier
+  // 检查对象是否为变量标识符
   if (member.object.type !== "Identifier") return null;
   const varName = (member.object as AcornIdentifier).name;
 
@@ -1671,7 +1671,7 @@ function validateLocatorChainSteps(steps: ParsedStep[]): void {
     `First call must be one of: ${[...ALLOWED_START_METHODS].join(", ")}. Got: ${steps[0].method}`,
   );
 
-  // Validate each step is in allowlists
+  // 验证每个步骤都在白名单中
   for (let i = 0; i < steps.length; i++) {
     const m = steps[i].method;
     if (i === 0) continue; // start method already validated
@@ -1683,7 +1683,7 @@ function validateLocatorChainSteps(steps: ParsedStep[]): void {
       `Disallowed method: ${m}. Allowed chain methods: ${[...ALLOWED_LOCATOR_CHAIN_METHODS].join(", ")}. Allowed action methods: ${[...ALLOWED_ACTION_METHODS].join(", ")}`,
     );
 
-    // If it's an action, it must be the last step
+    // 如果是操作，则必须位于最后一步
     if (isAction && i !== steps.length - 1) {
       assert(
         false,
@@ -1759,7 +1759,7 @@ function validateMethodArgs(method: string, args: unknown[]): void {
       assert(typeof args[0] === "string", "frameLocator(selector) requires a string selector");
       break;
 
-    // Actions that take no required arguments
+    // 不需要必填参数的操作
     case "click":
     case "dblclick":
     case "check":
@@ -1779,24 +1779,24 @@ function validateMethodArgs(method: string, args: unknown[]): void {
     case "innerText":
     case "innerHTML":
     case "inputValue":
-      // These are fine with no args or optional args
+      // 不传参数或使用可选参数均可
       break;
 
     case "filter":
     case "and":
     case "or":
-      // These take locator options
+      // 这些方法需要定位器选项
       break;
 
     case "waitFor":
     case "getAttribute":
-      // These have their own validation in Playwright
+      // 这些方法由 Playwright 自行验证
       break;
 
-    // Page-level methods
+    // 页面级方法
     case "goto":
       assert(typeof args[0] === "string", "goto(url) requires a string URL");
-      validateFetchUrl(args[0]); // Block file://, localhost, and private IPs
+      validateFetchUrl(args[0]); // 阻止 file://、localhost 和私有 IP
       break;
 
     case "waitForURL":
@@ -1815,7 +1815,7 @@ function validateMethodArgs(method: string, args: unknown[]): void {
       break;
 
     case "waitForLoadState":
-      // Optional state argument
+      // 可选状态参数
       if (args[0] != null) {
         assert(typeof args[0] === "string", "waitForLoadState(state) requires a string state");
       }
@@ -1862,7 +1862,7 @@ function validateMethodArgs(method: string, args: unknown[]): void {
       // Playwright will validate it at runtime
       break;
 
-    // Page methods that take no required arguments
+    // 不需要必填参数的页面方法
     case "reload":
     case "goBack":
     case "goForward":
@@ -1873,11 +1873,11 @@ function validateMethodArgs(method: string, args: unknown[]): void {
     case "close":
     case "bringToFront":
     case "waitForFunction":
-      // These are fine with no args or optional args
+      // 不传参数或使用可选参数均可
       break;
 
     default:
-      // Unknown method - this shouldn't happen if allowlists are correct
+      // 未知方法；如果白名单正确，此情况不应发生
       break;
   }
 }
@@ -1926,7 +1926,7 @@ function stripInlineComments(line: string): string {
       continue;
     }
 
-    // Track string state
+    // 跟踪字符串状态
     if (char === '"' || char === "'") {
       if (inString === null) {
         inString = char;
@@ -1936,9 +1936,9 @@ function stripInlineComments(line: string): string {
       continue;
     }
 
-    // Check for // comment start (only outside strings)
+    // 检查 // 注释起始位置（仅限字符串外）
     if (inString === null && char === "/" && line[i + 1] === "/") {
-      // Found comment start, return everything before it (trimmed)
+      // 找到注释起始位置，返回其前面的内容（已去除首尾空白）
       return line.slice(0, i).trim();
     }
   }
@@ -1950,9 +1950,9 @@ function stripInlineComments(line: string): string {
  * Replace {{run.xxx}} and {{global.xxx}} placeholders in a string with values from the data objects.
  * This is done BEFORE parsing to allow dynamic values in scripts.
  *
- * @param line - The line to interpolate
- * @param localValues - Values for {{run.xxx}} placeholders (e.g., {{run.email}}, {{run.extractedOtp}})
- * @param globalValues - Values for {{global.xxx}} placeholders (e.g., {{global.email}})
+ * @param line - 要进行插值的文本行
+ * @param localValues - {{run.xxx}} 占位符的值（例如 {{run.email}}、{{run.extractedOtp}}）
+ * @param globalValues - {{global.xxx}} 占位符的值（例如 {{global.email}}）
  */
 function interpolatePlaceholders(
   line: string,
@@ -1961,7 +1961,7 @@ function interpolatePlaceholders(
 ): string {
   let result = line;
 
-  // Replace {{run.xxx}} placeholders
+  // 替换 {{run.xxx}} 占位符
   if (localValues) {
     result = result.replace(/\{\{run\.(\w+)\}\}/g, (match) => {
       if (match in localValues) {
@@ -1971,7 +1971,7 @@ function interpolatePlaceholders(
     });
   }
 
-  // Replace {{global.xxx}} placeholders
+  // 替换 {{global.xxx}} 占位符
   if (globalValues) {
     result = result.replace(/\{\{global\.(\w+)\}\}/g, (match) => {
       if (match in globalValues) {
@@ -2011,7 +2011,7 @@ function logGetterResult(methodPath: string, result: unknown): void {
 }
 
 // =============================================================================
-// MAIN EXECUTION FUNCTION
+// 主执行函数
 // =============================================================================
 
 export interface RunSecureScriptOptions {
@@ -2023,10 +2023,10 @@ export interface RunSecureScriptOptions {
 }
 
 /**
- * Safely execute a user-supplied Playwright script.
+ * 安全执行用户提供的 Playwright 脚本。
  *
- * The script is parsed as an AST and validated to only contain allowed
- * Playwright method chains. User code is NEVER evaluated directly.
+ * 脚本会解析为 AST，并仅允许包含已获准的 Playwright 方法链。
+ * 用户代码绝不会被直接求值执行。
  *
  * @example
  * await runSecureScript({
@@ -2035,7 +2035,7 @@ export interface RunSecureScriptOptions {
  * });
  *
  * @example
- * // Multi-line scripts (each line is executed in order)
+ *  // 多行脚本（逐行按顺序执行）
  * await runSecureScript({
  *   page,
  *   script: `
@@ -2052,23 +2052,23 @@ export async function runSecureScript({
   globalValues,
   expect: expectFn,
 }: RunSecureScriptOptions): Promise<unknown> {
-  // Resolve to the currently-active page at script start. Scripts are
-  // short-lived, so we don't re-resolve per-line; if the script itself opens
-  // a tab, the auto-switch happens for subsequent steps, not within the script.
+  // 脚本开始时解析为当前活动页面。脚本生命周期较短，
+  // 因此不按行重复解析；脚本自身打开标签页时，
+  // 后续步骤会自动切换，脚本内部不会立即切换。
   const page: Page = resolvePage(pageInput);
 
-  // Variable storage for the script context
+  // 脚本上下文的变量存储
   const variables = new Map<string, unknown>();
 
-  // Track the last result for return value
+  // 记录最后一个结果以供返回
   let lastResult: unknown = undefined;
 
-  // Split script into lines, strip comments, and filter out empty lines
+  // 将脚本按行拆分、移除注释并过滤空行
   const lines = script
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("//") && !line.startsWith("#"))
-    .map((line) => stripInlineComments(line)) // Strip inline comments
+    .map((line) => stripInlineComments(line)) // 移除行内注释
     .filter((line) => line); // Filter out lines that became empty after stripping
 
   if (lines.length === 0) {
@@ -2076,16 +2076,16 @@ export async function runSecureScript({
   }
 
   for (const rawLine of lines) {
-    // Interpolate placeholders ({{run.xxx}} and {{global.xxx}})
+    // 插值占位符（{{run.xxx}} 和 {{global.xxx}}）
     const line = interpolatePlaceholders(rawLine, localValues, globalValues);
 
-    // Remove trailing semicolons (optional in our DSL)
+    // 移除末尾分号（DSL 中为可选）
     const cleanLine = line.replace(/;$/, "").trim();
 
-    // Parse as a single JS statement (supporting variable declarations and await)
+    // 按单个 JavaScript 语句解析（支持变量声明和 await）
     let ast: AcornProgram;
     try {
-      // Use sourceType: 'module' to allow top-level await
+      // 使用 sourceType: 'module'，以允许顶层 await
       ast = parse(cleanLine, {
         ecmaVersion: "latest",
         sourceType: "module",
@@ -2101,7 +2101,7 @@ export async function runSecureScript({
 
     const stmt = ast.body[0];
 
-    // Handle variable declarations: const x = await fetch(...) or const y = await res.json()
+    // 处理变量声明：const x = await fetch(...) 或 const y = await res.json()
     if (stmt.type === "VariableDeclaration") {
       const varDecl = stmt as AcornVariableDeclaration;
       assert(varDecl.declarations.length === 1, "Only one variable per declaration");
@@ -2114,19 +2114,19 @@ export async function runSecureScript({
       assert(declarator.id.type === "Identifier", "Variable name must be identifier");
       const varName = (declarator.id as AcornIdentifier).name;
 
-      // Validate variable name (no reserved names)
+      // 验证变量名（不能使用保留名称）
       assert(!RESERVED_VARIABLE_NAMES.has(varName), `Cannot use reserved name: ${varName}`);
 
       assert(declarator.init !== null, "Variable must have initializer");
 
-      // Handle await expression in the initializer
+      // 处理初始化表达式中的 await
       let initExpr = declarator.init;
       if (initExpr.type === "AwaitExpression") {
         initExpr = (initExpr as AcornAwaitExpression).argument;
       }
 
-      // Check if the initializer is a literal value (string, number, etc.)
-      // This allows: const url = "{{run.url}}" or const count = 5
+      // 检查初始化表达式是否为字面量（字符串、数字等）
+      // 支持：const url = "{{run.url}}" 或 const count = 5
       if (isLiteralNode(initExpr)) {
         const literalValue = evalSafeLiteral(initExpr);
         variables.set(varName, literalValue);
@@ -2134,7 +2134,7 @@ export async function runSecureScript({
         continue;
       }
 
-      // Try computed expression (new URL(...), string concat, etc.)
+      // 尝试计算表达式（new URL(...)、字符串拼接等）
       const computedExpr = parseSafeExpression(initExpr, variables);
       if (computedExpr) {
         const computedValue = evalSafeExpression(computedExpr, variables);
@@ -2143,10 +2143,10 @@ export async function runSecureScript({
         continue;
       }
 
-      // Parse the initializer expression (must be a function call)
+      // 解析初始化表达式（必须是函数调用）
       const parsedInit = parseAllowedChain(initExpr, variables);
 
-      // Execute the initializer and store result
+      // 执行初始化表达式并存储结果
       const result = await executeChain(parsedInit, page, variables, expectFn);
       variables.set(varName, result);
       lastResult = result;
@@ -2158,7 +2158,7 @@ export async function runSecureScript({
       "Only expression statements or variable declarations are allowed",
     );
 
-    // Handle await expression at the statement level
+    // 处理语句级 await 表达式
     let exprNode = (stmt as AcornExpressionStatement).expression;
     if (exprNode.type === "AwaitExpression") {
       exprNode = (exprNode as AcornAwaitExpression).argument;
@@ -2173,7 +2173,7 @@ export async function runSecureScript({
 }
 
 /**
- * Execute a parsed chain and return the result.
+ * 执行已解析的调用链并返回结果。
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function executeChain(
@@ -2184,27 +2184,27 @@ async function executeChain(
 ): Promise<unknown> {
   switch (parsed.type) {
     case "expect": {
-      // Handle expect() assertion
+      // 处理 expect() 断言
       assert(
         expectFn !== undefined,
         "expect() assertions require passing the 'expect' function to runSecureScript",
       );
 
-      // Build the locator from the steps
+      // 根据步骤构建定位器
       let locator: any = page;
       for (const { method, args } of parsed.locatorSteps) {
         validateMethodArgs(method, args);
         locator = locator[method](...args);
       }
 
-      // Call expect(locator).assertionMethod(args) or expect(locator).not.assertionMethod(args)
+      // 调用 expect(locator).assertionMethod(args) 或 expect(locator).not.assertionMethod(args)
       let expectation = (expectFn as any)(locator);
       if (parsed.negated) {
         expectation = expectation.not;
       }
       const assertion = expectation[parsed.assertionMethod](...parsed.assertionArgs);
 
-      // Await if it's a promise (most assertions are async)
+      // 如果是 Promise（多数断言均为异步），则等待
       if (assertion instanceof Promise) {
         await assertion;
       }
@@ -2212,31 +2212,31 @@ async function executeChain(
     }
 
     case "expectValue": {
-      // Handle expect() with a variable value: expect(data.url).toBe(...)
+      // 处理变量值断言：expect(data.url).toBe(...)
       assert(
         expectFn !== undefined,
         "expect() assertions require passing the 'expect' function to runSecureScript",
       );
 
-      // Get the variable value
+      // 获取变量值
       const varValue = variables.get(parsed.variableName);
       assert(varValue !== undefined, `Variable "${parsed.variableName}" is not defined`);
 
-      // Navigate the property path
+      // 遍历属性路径
       let value: any = varValue;
       for (const prop of parsed.propertyPath) {
         assert(value !== null && value !== undefined, `Cannot read property "${prop}" of ${value}`);
         value = value[prop];
       }
 
-      // Call expect(value).assertionMethod(args) or expect(value).not.assertionMethod(args)
+      // 调用 expect(value).assertionMethod(args) 或 expect(value).not.assertionMethod(args)
       let expectation = (expectFn as any)(value);
       if (parsed.negated) {
         expectation = expectation.not;
       }
       const assertion = expectation[parsed.assertionMethod](...parsed.assertionArgs);
 
-      // Await if it's a promise
+      // 如果是 Promise，则等待
       if (assertion instanceof Promise) {
         await assertion;
       }
@@ -2244,13 +2244,13 @@ async function executeChain(
     }
 
     case "expectLiteral": {
-      // Handle expect() with a literal value: expect("string").toBe(...)
+      // 处理字面量值断言：expect("string").toBe(...)
       assert(
         expectFn !== undefined,
         "expect() assertions require passing the 'expect' function to runSecureScript",
       );
 
-      // Call expect(literalValue).assertionMethod(args) or expect(literalValue).not.assertionMethod(args)
+      // 调用 expect(literalValue).assertionMethod(args) 或 expect(literalValue).not.assertionMethod(args)
       let expectation = (expectFn as any)(parsed.literalValue);
       if (parsed.negated) {
         expectation = expectation.not;
@@ -2265,11 +2265,11 @@ async function executeChain(
     }
 
     case "pageMethod": {
-      // Handle page-level methods like goto, reload, etc.
+      // 处理 goto、reload 等页面级方法
       validateMethodArgs(parsed.method, parsed.args);
       const result = (page as any)[parsed.method](...parsed.args);
       const resolvedResult = result instanceof Promise ? await result : result;
-      // Auto-log getter method results
+      // 自动记录 getter 方法的结果
       if (GETTER_METHODS.has(parsed.method)) {
         logGetterResult(`page.${parsed.method}()`, resolvedResult);
       }
@@ -2277,7 +2277,7 @@ async function executeChain(
     }
 
     case "keyboard": {
-      // Handle page.keyboard.xxx() methods
+      // 处理 page.keyboard.xxx() 方法
       validateMethodArgs(parsed.method, parsed.args);
       const result = (page.keyboard as any)[parsed.method](...parsed.args);
       if (result instanceof Promise) {
@@ -2287,7 +2287,7 @@ async function executeChain(
     }
 
     case "mouse": {
-      // Handle page.mouse.xxx() methods
+      // 处理 page.mouse.xxx() 方法
       validateMethodArgs(parsed.method, parsed.args);
       const result = (page.mouse as any)[parsed.method](...parsed.args);
       if (result instanceof Promise) {
@@ -2297,12 +2297,12 @@ async function executeChain(
     }
 
     case "context": {
-      // Handle context.xxx() methods (executed as page.context().xxx())
+      // 处理 context.xxx() 方法（实际执行为 page.context().xxx()）
       validateMethodArgs(parsed.method, parsed.args);
       const context = page.context();
       const result = (context as any)[parsed.method](...parsed.args);
       const resolvedResult = result instanceof Promise ? await result : result;
-      // Auto-log getter method results
+      // 自动记录 getter 方法的结果
       if (GETTER_METHODS.has(parsed.method)) {
         logGetterResult(`context.${parsed.method}()`, resolvedResult);
       }
@@ -2310,13 +2310,13 @@ async function executeChain(
     }
 
     case "browser": {
-      // Handle browser.xxx() methods (executed as page.context().browser()?.xxx())
+      // 处理 browser.xxx() 方法（实际执行为 page.context().browser()?.xxx()）
       validateMethodArgs(parsed.method, parsed.args);
       const browser = page.context().browser();
       assert(browser !== null, "Browser is not available");
       const result = (browser as any)[parsed.method](...parsed.args);
       const resolvedResult = result instanceof Promise ? await result : result;
-      // Auto-log getter method results
+      // 自动记录 getter 方法的结果
       if (GETTER_METHODS.has(parsed.method)) {
         logGetterResult(`browser.${parsed.method}()`, resolvedResult);
       }
@@ -2324,14 +2324,14 @@ async function executeChain(
     }
 
     case "console": {
-      // Handle console.xxx() methods (log, warn, error, info, debug)
+      // 处理 console.xxx() 方法（log、warn、error、info、debug）
       const consoleMethod = (console as any)[parsed.method];
       consoleMethod(...parsed.args);
       return undefined;
     }
 
     case "fetch": {
-      // Handle fetch() calls
+      // 处理 fetch() 调用
       const fetchOptions: RequestInit = {};
       if (parsed.options?.method) {
         fetchOptions.method = parsed.options.method;
@@ -2346,7 +2346,7 @@ async function executeChain(
             : JSON.stringify(parsed.options.body);
       }
 
-      // DNS rebinding protection: verify resolved IP is not blocked
+      // DNS 重绑定保护：验证解析出的 IP 未被阻止
       await validateFetchUrlResolution(parsed.url);
 
       const response = await fetch(parsed.url, fetchOptions);
@@ -2355,7 +2355,7 @@ async function executeChain(
     }
 
     case "responseMethod": {
-      // Handle response method calls (res.json(), res.text())
+      // 处理响应方法调用（res.json()、res.text()）
       const response = variables.get(parsed.variableName);
       assert(
         response instanceof Response,
@@ -2368,14 +2368,14 @@ async function executeChain(
     }
 
     case "variableDeclaration": {
-      // This case shouldn't be reached since variable declarations are handled earlier
-      // But include for completeness
+      // 此分支不应到达，因为变量声明已在前面处理
+      // 保留此分支以确保逻辑完整
       const result = await executeChain(parsed.value, page, variables, expectFn);
       return result;
     }
 
     case "locator": {
-      // Handle locator chain (page.getByRole().click())
+      // 处理定位器链（page.getByRole().click()）
       let cur: any = page;
       const lastStep = parsed.steps[parsed.steps.length - 1];
       for (const { method, args } of parsed.steps) {
@@ -2387,7 +2387,7 @@ async function executeChain(
           cur = result;
         }
       }
-      // Auto-log getter method results (last method in chain)
+      // 自动记录 getter 方法的结果（调用链中的最后一个方法）
       if (lastStep && GETTER_METHODS.has(lastStep.method)) {
         const chainPath = parsed.steps.map((s) => `${s.method}()`).join(".");
         logGetterResult(`page.${chainPath}`, cur);
@@ -2396,7 +2396,7 @@ async function executeChain(
     }
 
     default: {
-      // Exhaustive check - should never reach here
+      // 穷尽性检查，此处不应到达
       const _exhaustive: never = parsed;
       throw new Error(`Unknown chain type: ${(_exhaustive as any).type}`);
     }
@@ -2405,20 +2405,20 @@ async function executeChain(
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
- * Validate a script without executing it.
- * Useful for pre-validation before saving scripts.
+ * 验证脚本但不执行。
+ * 适合保存脚本前进行预验证。
  *
- * @returns true if valid, throws Error if invalid
+ * @returns 验证通过时返回 true，无效时抛出 Error
  */
 export function validateScript(script: string): boolean {
-  // Track declared variables for validation
+  // 跟踪已声明变量以进行验证
   const declaredVariables = new Map<string, unknown>();
 
   const lines = script
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("//") && !line.startsWith("#"))
-    .map((line) => stripInlineComments(line)) // Strip inline comments
+    .map((line) => stripInlineComments(line)) // 移除行内注释
     .filter((line) => line); // Filter out lines that became empty after stripping
 
   if (lines.length === 0) {
@@ -2428,17 +2428,17 @@ export function validateScript(script: string): boolean {
   for (const line of lines) {
     const cleanLine = line.replace(/;$/, "").trim();
 
-    // Note: We can't interpolate placeholders during validation
-    // because we don't have the data. We'll validate the structure only.
-    // Replace placeholders with a dummy value for parsing.
-    // The placeholder is already inside quotes, so we just replace the {{...}} part.
+    // 注意：验证时无法插值占位符，
+    // 因为此时没有具体数据，只验证结构。
+    // 使用虚拟值替换占位符以便解析。
+    // 占位符已位于引号内，只需替换 {{...}} 部分。
     const lineForParsing = cleanLine
       .replace(/\{\{run\.\w+\}\}/g, "__PLACEHOLDER__")
       .replace(/\{\{global\.\w+\}\}/g, "__PLACEHOLDER__");
 
     let ast: AcornProgram;
     try {
-      // Use sourceType: 'module' to allow top-level await
+      // 使用 sourceType: 'module'，以允许顶层 await
       ast = parse(lineForParsing, {
         ecmaVersion: "latest",
         sourceType: "module",
@@ -2454,7 +2454,7 @@ export function validateScript(script: string): boolean {
 
     const stmt = ast.body[0];
 
-    // Handle variable declarations
+    // 处理变量声明
     if (stmt.type === "VariableDeclaration") {
       const varDecl = stmt as AcornVariableDeclaration;
       assert(varDecl.declarations.length === 1, "Only one variable per declaration");
@@ -2467,36 +2467,36 @@ export function validateScript(script: string): boolean {
       assert(declarator.id.type === "Identifier", "Variable name must be identifier");
       const varName = (declarator.id as AcornIdentifier).name;
 
-      // Validate variable name (no reserved names)
+      // 验证变量名（不能使用保留名称）
       assert(!RESERVED_VARIABLE_NAMES.has(varName), `Cannot use reserved name: ${varName}`);
 
       assert(declarator.init !== null, "Variable must have initializer");
 
-      // Handle await expression in the initializer
+      // 处理初始化表达式中的 await
       let initExpr = declarator.init;
       if (initExpr.type === "AwaitExpression") {
         initExpr = (initExpr as AcornAwaitExpression).argument;
       }
 
-      // Check if the initializer is a literal value
+      // 检查初始化表达式是否为字面量
       if (isLiteralNode(initExpr)) {
-        // Validate that it's a safe literal (will throw if not)
+        // 验证其为安全字面量（无效时抛出错误）
         evalSafeLiteral(initExpr);
         declaredVariables.set(varName, "__PLACEHOLDER__");
         continue;
       }
 
-      // Try computed expression (validates structure without executing)
+      // 尝试计算表达式（验证结构但不执行）
       const computedExpr = parseSafeExpression(initExpr, declaredVariables);
       if (computedExpr) {
         declaredVariables.set(varName, "__COMPUTED_PLACEHOLDER__");
         continue;
       }
 
-      // Parse the initializer expression (this will throw if invalid)
+      // 解析初始化表达式（无效时抛出错误）
       parseAllowedChain(initExpr, declaredVariables);
 
-      // Mark variable as declared (with placeholder value for validation)
+      // 将变量标记为已声明（验证时使用占位值）
       declaredVariables.set(varName, "__PLACEHOLDER__");
       continue;
     }
@@ -2506,13 +2506,13 @@ export function validateScript(script: string): boolean {
       "Only expression statements or variable declarations are allowed",
     );
 
-    // Handle await expression at the statement level
+    // 处理语句级 await 表达式
     let exprNode = (stmt as AcornExpressionStatement).expression;
     if (exprNode.type === "AwaitExpression") {
       exprNode = (exprNode as AcornAwaitExpression).argument;
     }
 
-    // This will throw if the chain is invalid
+    // 调用链无效时抛出错误
     parseAllowedChain(exprNode, declaredVariables);
   }
 

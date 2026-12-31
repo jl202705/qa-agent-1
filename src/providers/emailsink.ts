@@ -1,11 +1,11 @@
 import type { EmailProvider } from "../config";
 
 /**
- *  Emailsink is a simple email service by Bug0 that allows you to receive emails at a unique address and retrieve their content via an API
- *  The free plan doesn't require an API key, but you can consider getting one by upgrading to a paid plan for higher rate limits and reliability.
+ * Emailsink 是 Bug0 提供的简单邮件服务，可接收发送到唯一地址的邮件，
+ * 并通过 API 获取邮件内容。免费计划不要求 API 密钥；升级付费计划可获得更高速率限制和可靠性。
  *
- * @param options - Configuration options for the Emailsink provider
- * @returns An EmailProvider instance
+ * @param options - Emailsink 供应商的配置选项
+ * @returns EmailProvider 实例
  */
 export function emailsinkProvider(options: { apiKey?: string }): EmailProvider {
   return {
@@ -20,13 +20,13 @@ export function emailsinkProvider(options: { apiKey?: string }): EmailProvider {
 
       let result = data.result;
 
-      // Handle case where result is a string containing a JSON object
+      // 处理结果为包含 JSON 对象的字符串的情况
       if (typeof result === "string" && result.startsWith("{")) {
         try {
           const parsedResult = JSON.parse(result);
           result = parsedResult.result;
         } catch {
-          // Keep the original result if parsing fails
+          // 解析失败时保留原始结果
         }
       }
 

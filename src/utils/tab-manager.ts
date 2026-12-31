@@ -18,8 +18,8 @@ export const createTabManager = (initialPage: Page): TabManager => {
     if (!pages.includes(newPage)) {
       pages.push(newPage);
     }
-    // Auto-switch active focus to any newly opened tab so subsequent
-    // snapshots/actions target it without explicit switching.
+    // 自动将焦点切换到任何新打开的标签页，
+    // 后续快照和操作无需显式切换即可作用于该标签页。
     activeIndex = pages.indexOf(newPage);
 
     newPage.on("close", () => {

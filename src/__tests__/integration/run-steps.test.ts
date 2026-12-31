@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Mock instrumentation
+// mock instrumentation
 vi.mock("../../instrumentation", () => ({
   isAxiomEnabled: () => false,
   initTelemetry: vi.fn(),
 }));
 
-// Mock Redis
+// mock Redis
 const mockRedis = {
   hgetall: vi.fn().mockResolvedValue({}),
   hset: vi.fn().mockResolvedValue("OK"),
@@ -16,7 +16,7 @@ vi.mock("../../redis", () => ({
   getRedis: () => mockRedis,
 }));
 
-// Mock AI SDK
+// mock AI SDK
 vi.mock("ai", async (importOriginal) => {
   const actual = await importOriginal<typeof import("ai")>();
   return {
@@ -26,7 +26,7 @@ vi.mock("ai", async (importOriginal) => {
   };
 });
 
-// Mock axiom/ai
+// mock axiom/ai
 vi.mock("axiom/ai", () => ({
   withSpan: vi.fn((_meta: unknown, fn: () => unknown) => fn()),
   wrapAISDKModel: vi.fn((model: unknown) => model),
@@ -35,12 +35,12 @@ vi.mock("axiom/ai", () => ({
   RedactionPolicy: { AxiomDefault: {} },
 }));
 
-// Mock the models module to avoid needing real API keys
+// mock models 模块，以避免需要真实 API 密钥
 vi.mock("../../models", () => ({
   resolveModel: vi.fn().mockReturnValue("mocked-model"),
 }));
 
-// Mock tools module
+// mock tools 模块
 vi.mock("../../tools", () => ({
   getAItools: vi.fn().mockReturnValue({
     tools: {},
@@ -49,7 +49,7 @@ vi.mock("../../tools", () => ({
   }),
 }));
 
-// Mock utils module
+// mock utils 模块
 vi.mock("../../utils", () => ({
   runLocatorCode: vi.fn().mockResolvedValue(undefined),
   safeSnapshot: vi.fn().mockResolvedValue("snapshot content"),
@@ -60,17 +60,17 @@ vi.mock("../../utils", () => ({
   resolvePage: vi.fn((input: unknown) => input),
 }));
 
-// Mock extract module
+// mock extract 模块
 vi.mock("../../extract", () => ({
   extractDataWithAI: vi.fn().mockResolvedValue("extracted-value"),
 }));
 
-// Mock assertion module
+// mock assertion 模块
 vi.mock("../../assertion", () => ({
   assert: vi.fn().mockResolvedValue("assertion passed"),
 }));
 
-// Mock logger
+// mock logger
 vi.mock("../../logger", () => ({
   logger: {
     info: vi.fn(),
@@ -80,18 +80,18 @@ vi.mock("../../logger", () => ({
   },
 }));
 
-// Mock email module
+// mock email 模块
 vi.mock("../../email", () => ({
   extractEmailContent: vi.fn(),
   generateEmail: vi.fn().mockReturnValue("test@example.com"),
 }));
 
-// Mock secure script runner
+// mock 安全脚本运行器
 vi.mock("../../utils/secure-script-runner", () => ({
   runSecureScript: vi.fn().mockResolvedValue(undefined),
 }));
 
-// Mock the CUA module so runSteps' "mode: cua" branch is observable.
+// mock CUA 模块，以便观察 runSteps 的 "mode: cua" 分支。
 vi.mock("../../cua", () => ({
   runCUALoop: vi.fn().mockResolvedValue("cua-result"),
   buildRunStepsPromptCUA: vi.fn().mockReturnValue("cua-prompt"),
@@ -132,7 +132,7 @@ describe("runSteps", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetConfig();
-    // Reset redis mock to default empty
+    // 将 redis mock 重置为空状态
     vi.mocked(mockRedis.hgetall).mockResolvedValue({});
   });
 
@@ -195,13 +195,11 @@ describe("runSteps", () => {
       steps,
     });
 
-    // generateText should be called with the prompt that contains the resolved placeholder
+    // generateText 应使用包含已解析占位符的提示词调用
     expect(generateText).toHaveBeenCalled();
     const call = vi.mocked(generateText).mock.calls[0][0] as Record<string, unknown>;
-    // The prompt is built inside runSteps; the key point is that the step's data
-    // was resolved before being passed to buildRunStepsPrompt. We verify that
-    // generateText was invoked (meaning the step ran) and the data placeholder
-    // did not cause a failure.
+    // 提示词由 runSteps 内部构建；关键在于步骤数据在传入 buildRunStepsPrompt 前已完成解析。
+    // 验证 generateText 被调用（表示步骤已运行），且数据占位符没有导致失败。
     expect(call.prompt).toBeDefined();
   });
 
@@ -209,7 +207,7 @@ describe("runSteps", () => {
     const page = createMockPage();
     const steps: Step[] = [{ description: "Click submit" }];
 
-    // Mock redis to return cached step data
+    // mock redis，使其返回缓存的步骤数据
     vi.mocked(mockRedis.hgetall).mockResolvedValue({
       locator: 'getByRole("button", { name: "Submit" })',
       action: "click",
@@ -223,7 +221,7 @@ describe("runSteps", () => {
       steps,
     });
 
-    // generateText should NOT be called when cache is hit
+    // 命中缓存时不应调用 generateText
     expect(generateText).not.toHaveBeenCalled();
   });
 
@@ -231,7 +229,7 @@ describe("runSteps", () => {
     const page = createMockPage();
     const steps: Step[] = [{ description: "Click submit" }];
 
-    // Mock redis to return cached step data
+    // mock redis，使其返回缓存的步骤数据
     vi.mocked(mockRedis.hgetall).mockResolvedValue({
       locator: 'getByRole("button", { name: "Submit" })',
       action: "click",
@@ -246,7 +244,7 @@ describe("runSteps", () => {
       bypassCache: true,
     });
 
-    // generateText SHOULD be called even though cache exists
+    // 即使缓存存在，也应调用 generateText
     expect(generateText).toHaveBeenCalled();
   });
 
@@ -254,7 +252,7 @@ describe("runSteps", () => {
     const page = createMockPage();
     const steps: Step[] = [{ description: "Perform failing action" }];
 
-    // Mock generateText to throw a timeout error
+    // mock generateText，使其抛出超时错误
     vi.mocked(generateText).mockRejectedValueOnce(
       new Error("The operation was aborted due to timeout"),
     );
@@ -273,7 +271,7 @@ describe("runSteps", () => {
     const callOrder: string[] = [];
 
     vi.mocked(generateText).mockImplementation(async (_opts: unknown) => {
-      // Extract the step description from the prompt to track order
+      // 从提示词中提取步骤描述以检查执行顺序
       callOrder.push(`generateText-call-${callOrder.length + 1}`);
       return { text: "done", steps: [] } as unknown as Awaited<ReturnType<typeof generateText>>;
     });
@@ -290,7 +288,7 @@ describe("runSteps", () => {
       steps,
     });
 
-    // All three steps should have triggered generateText
+    // 所有三个步骤都应触发 generateText
     expect(generateText).toHaveBeenCalledTimes(3);
     expect(callOrder).toEqual([
       "generateText-call-1",
@@ -302,9 +300,8 @@ describe("runSteps", () => {
   it("routes per-step ai overrides — hybrid snapshot + CUA in one runSteps call", async () => {
     const page = createMockPage();
 
-    // Global default: openrouter snapshot mode. Steps 1 and 3 should follow this
-    // (and hit generateText). Step 2 overrides to CUA + gateway:none and should
-    // hit runCUALoop instead.
+    // 全局默认使用 openrouter snapshot 模式。步骤 1 和 3 应遵循此配置
+    // （并调用 generateText）。步骤 2 覆盖为 CUA + gateway:none，应调用 runCUALoop。
     configure({ ai: { gateway: "openrouter", mode: "snapshot" } });
 
     const steps: Step[] = [
@@ -366,7 +363,7 @@ describe("runSteps", () => {
   it("bypasses cache for individual step when step.bypassCache is true", async () => {
     const page = createMockPage();
 
-    // Mock redis to return cached data
+    // mock redis，使其返回缓存数据
     vi.mocked(mockRedis.hgetall).mockResolvedValue({
       locator: 'getByRole("button", { name: "Go" })',
       action: "click",
@@ -382,7 +379,7 @@ describe("runSteps", () => {
       steps,
     });
 
-    // generateText should be called because the step has bypassCache: true
+    // 因步骤设置了 bypassCache: true，应调用 generateText
     expect(generateText).toHaveBeenCalled();
   });
 });

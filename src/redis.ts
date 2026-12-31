@@ -6,12 +6,11 @@ let client: Redis | null = null;
 let initialized = false;
 
 /**
- * Returns a memoized Redis client. Reads `configure({ redis: { url } })` first,
- * then falls back to `process.env.REDIS_URL`. Returns null when neither is set,
- * which disables step caching, {{global.*}} placeholders, and project data.
+ * 返回缓存的 Redis 客户端。优先读取 `configure({ redis: { url } })`，
+ * 未设置时回退到 `process.env.REDIS_URL`。两者都未设置时返回 null，
+ * 此时步骤缓存、{{global.*}} 占位符和项目数据功能都会禁用。
  *
- * Lazy: the connection is opened on first call so users can call `configure()`
- * before any Redis-dependent code path runs.
+ * 延迟初始化：首次调用时才建立连接，因此用户可在任意 Redis 依赖代码运行前调用 `configure()`。
  */
 export function getRedis(): Redis | null {
   if (initialized) return client;
@@ -30,7 +29,7 @@ export function getRedis(): Redis | null {
   return client;
 }
 
-/** @internal Reset the memoized client. Used for testing only. */
+/** @internal 重置缓存的客户端，仅用于测试。 */
 export function resetRedis() {
   client?.disconnect();
   client = null;

@@ -15,13 +15,13 @@ function getEmailProvider() {
 }
 
 /**
- * Generates a unique test email address using the configured email provider's domain.
+ * 使用已配置邮件供应商的域名生成唯一测试邮件地址。
  *
- * @param options - Optional email generation parameters
- * @param options.prefix - Email prefix before the timestamp. Default: "test.user"
- * @param options.timestamp - Timestamp for uniqueness. Default: Date.now()
- * @returns Email address in the format `prefix.timestamp@domain`
- * @throws If no email provider is configured via `configure()`
+ * @param options - 可选的邮件生成参数
+ * @param options.prefix - 时间戳前的邮件前缀。默认值："test.user"
+ * @param options.timestamp - 用于确保唯一性的时间戳。默认值：Date.now()
+ * @returns 格式为 `prefix.timestamp@domain` 的邮件地址
+ * @throws 未通过 `configure()` 配置邮件供应商时抛出
  *
  * @example
  * ```typescript
@@ -41,17 +41,17 @@ export const generateEmail = ({
 };
 
 /**
- * Extracts content from an email using the configured email provider.
- * Waits for the email to arrive, then polls the provider with retries.
+ * 使用已配置的邮件供应商从邮件中提取内容。
+ * 等待邮件送达，然后通过重试轮询供应商。
  *
- * @param options - Extraction configuration
- * @param options.email - The email address to extract content from
- * @param options.prompt - Natural language prompt describing what to extract (e.g. "get the 6 digit verification code")
- * @param options.maxRetries - Maximum number of extraction attempts. Default: 3
- * @param options.retryDelayMs - Delay between retries in milliseconds. Default: 60000 (1 minute)
- * @returns The extracted content as a string
- * @throws If no email provider is configured via `configure()`
- * @throws If content cannot be extracted after all retry attempts
+ * @param options - 提取配置
+ * @param options.email - 要提取内容的邮件地址
+ * @param options.prompt - 描述提取内容的自然语言提示词（例如“获取 6 位验证码”）
+ * @param options.maxRetries - 最大提取尝试次数。默认值：3
+ * @param options.retryDelayMs - 重试间隔（毫秒）。默认值：60000（1 分钟）
+ * @returns 提取出的字符串内容
+ * @throws 未通过 `configure()` 配置邮件供应商时抛出
+ * @throws 所有重试均无法提取内容时抛出
  *
  * @example
  * ```typescript
@@ -74,7 +74,7 @@ export async function extractEmailContent({
 }): Promise<string> {
   const provider = getEmailProvider();
 
-  // Add an initial delay before the first attempt to allow email to arrive
+  // 首次尝试前增加等待，以允许邮件送达
   logger.info(`Initial wait before extracting email content for ${email}...`);
   await new Promise((resolve) => setTimeout(resolve, EMAIL_INITIAL_WAIT));
 

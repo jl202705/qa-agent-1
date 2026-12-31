@@ -30,7 +30,7 @@ describe("cua config", () => {
     expect(() =>
       configure({ ai: { models: { cua: "custom-cua-model" } } }),
     ).toThrow(/cua.*not user-configurable/);
-    // Default still wins.
+    // 默认值仍然优先。
     expect(getModelId("cua")).toBe("gpt-5.5");
   });
 });
@@ -50,7 +50,7 @@ describe("resolveAI", () => {
   it("falls back to defaults when nothing is configured", () => {
     const r = resolveAI();
     expect(r.mode).toBe("snapshot");
-    expect(r.gateway).toBe("none");
+    expect(r.gateway).toBe("openrouter");
   });
 
   it("override flips mode without touching global", () => {
@@ -58,7 +58,7 @@ describe("resolveAI", () => {
     const r = resolveAI({ mode: "cua", gateway: "none" });
     expect(r.mode).toBe("cua");
     expect(r.gateway).toBe("none");
-    // Global is untouched.
+    // 全局配置保持不变。
     expect(getMode()).toBe("snapshot");
   });
 
@@ -78,7 +78,7 @@ describe("resolveAI", () => {
     expect(resolveAI().getModelId("stepExecution")).toBe("global/model");
     expect(resolveAI(callLevel).getModelId("stepExecution")).toBe("call/model");
     expect(resolveAI(callLevel, stepLevel).getModelId("stepExecution")).toBe("step/model");
-    // Falls through to DEFAULT_MODELS for keys nobody set.
+    // 未设置的键回退到 DEFAULT_MODELS。
     expect(resolveAI().getModelId("utility")).toBe(DEFAULT_MODELS.utility);
   });
 

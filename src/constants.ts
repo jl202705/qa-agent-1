@@ -1,4 +1,4 @@
-// Timeouts (milliseconds)
+// 超时设置（毫秒）
 export const LOCATOR_ACTION_TIMEOUT = 2000;
 export const CACHED_ACTION_TIMEOUT = 5000;
 export const STOP_DELAY = 3000;
@@ -14,18 +14,18 @@ export const WAIT_CONDITION_MAX_INTERVAL = 10000;
 export const EMAIL_INITIAL_WAIT = 5000;
 export const EMAIL_RETRY_DELAY = 60000;
 
-// Limits
+// 限制
 export const STEP_EXECUTION_MAX_STEPS = 25;
 export const USER_FLOW_MAX_STEPS = 50;
 export const MAX_RETRIES = 3;
 
-// Thinking budgets (tokens)
+// 思考预算（令牌数）
 export const THINKING_BUDGET_DEFAULT = 1024;
 
 // Redis
 export const GLOBAL_VALUES_TTL_SECONDS = 86400;
 
-// Video assertions
+// 视频断言
 export const VIDEO_DEFAULT_DIR = "/tmp/passmark-recordings";
 export const VIDEO_DEFAULT_WIDTH = 1280;
 export const VIDEO_DEFAULT_HEIGHT = 720;

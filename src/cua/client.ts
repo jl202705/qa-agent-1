@@ -5,17 +5,15 @@ import type { AIGateway } from "../config";
 let _client: OpenAI | null = null;
 
 /**
- * Returns a lazy singleton OpenAI client for CUA mode.
+ * 为 CUA 模式返回延迟初始化的 OpenAI 单例客户端。
  *
- * CUA requires direct OpenAI access (Responses API + built-in `computer` tool).
- * Throws ConfigurationError if OPENAI_API_KEY is missing, or if the resolved
- * gateway for this call is not "none" (a non-"none" gateway routes through a
- * proxy that does not expose the Responses API).
+ * CUA 需要直接访问 OpenAI（Responses API + 内置 `computer` 工具）。
+ * 缺少 OPENAI_API_KEY，或本次解析出的网关不是 "none" 时抛出 ConfigurationError
+ * （非 "none" 网关会通过代理路由，而代理不公开 Responses API）。
  *
- * @param gateway - The resolved gateway for this call (defaults to "none").
- *   Pass the per-step / per-call resolved gateway, not the global one — this
- *   is what enables hybrid runs where the global gateway is `openrouter` but
- *   one step opts into CUA with `gateway: "none"`.
+ * @param gateway - 本次调用解析出的网关（默认为 "none"）。
+ *   应传入步骤级或调用级的解析结果，而不是全局网关；这样才能支持
+ *   混合运行，例如全局网关为 `openrouter`，但某一步通过 `gateway: "none"` 进入 CUA。
  */
 export function getOpenAIClient(gateway: AIGateway = "none"): OpenAI {
   if (gateway !== "none") {
@@ -36,7 +34,7 @@ export function getOpenAIClient(gateway: AIGateway = "none"): OpenAI {
   return _client;
 }
 
-/** @internal Reset client singleton. Used for testing only. */
+/** @internal 重置客户端单例，仅用于测试。 */
 export function resetOpenAIClient() {
   _client = null;
 }

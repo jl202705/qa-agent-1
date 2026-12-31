@@ -1,36 +1,36 @@
-# Changelog
+# 更新日志
 
-All notable changes to this project will be documented in this file.
+本文件记录项目的所有重要变更。
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+格式基于 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，
+项目遵循[语义化版本](https://semver.org/spec/v2.0.0.html)。
 
-## [Unreleased]
+## [未发布]
 
-### Added
+### 新增
 
-- **OpenCode Zen gateway support**: set `gateway: "opencodezen"` in `configure()` and provide `OPENCODEZEN_API_KEY` to route all model requests through [OpenCode Zen](https://opencode.ai/docs/ko/zen/) (`https://opencode.ai/zen/v1`), an OpenAI-compatible gateway with 30+ curated models including Claude, Gemini, GPT, Qwen, and more.
-- **OpenAI Support**: Direct integration with OpenAI models via `@ai-sdk/openai` and `OPENAI_API_KEY`
-- `maxRetries` option to `AssertionOptions` (default: `1`) to control how many times a failed assertion is retried with a fresh page snapshot and screenshot. Setting it to `0` disables retries.
-- `onRetry` callback to `AssertionOptions` that fires before each retry, receiving the retry index and the full `AssertionResult` from the previous attempt for debugging flaky assertions.
-- **CUA mode** (`configure({ ai: { mode: "cua" } })`): execute `runSteps` and `runUserFlow` through OpenAI's Responses API with the built-in `computer` tool. Screenshot-driven, coordinate-based actions via Playwright's `page.mouse` / `page.keyboard`. Requires `OPENAI_API_KEY` and `gateway: "none"`; Redis step caching is skipped in this mode because coordinate actions aren't portable across viewport sizes.
-- `cua` model slot in `ModelConfig` (default: `gpt-5.5`). For now, you cannot override the CUA model.
-- `getMode()` helper and `AIMode` type exported from `src/config.ts`.
+- **支持 OpenCode Zen 网关**：在 `configure()` 中设置 `gateway: "opencodezen"` 并提供 `OPENCODEZEN_API_KEY`，即可通过 [OpenCode Zen](https://opencode.ai/docs/ko/zen/)（`https://opencode.ai/zen/v1`）路由所有模型请求。该网关兼容 OpenAI，提供 30 多个精选模型，包括 Claude、Gemini、GPT、Qwen 等。
+- **支持 OpenAI**：通过 `@ai-sdk/openai` 和 `OPENAI_API_KEY` 直接接入 OpenAI 模型。
+- 在 `AssertionOptions` 中新增 `maxRetries` 选项（默认值为 `1`），用于控制断言失败后使用新页面快照和截图重试的次数。设置为 `0` 可禁用重试。
+- 在 `AssertionOptions` 中新增 `onRetry` 回调，在每次重试前触发，接收重试索引和上一次的完整 `AssertionResult`，便于调试不稳定的断言。
+- **CUA 模式**（`configure({ ai: { mode: "cua" } })`）：通过 OpenAI Responses API 的内置 `computer` 工具执行 `runSteps` 和 `runUserFlow`。以截图驱动，通过 Playwright 的 `page.mouse` / `page.keyboard` 执行基于坐标的操作。需要 `OPENAI_API_KEY` 和 `gateway: "none"`；由于坐标操作无法在不同视口尺寸间通用，此模式会跳过 Redis 步骤缓存。
+- 在 `ModelConfig` 中新增 `cua` 模型配置项（默认值为 `gpt-5.5`）。目前无法覆盖 CUA 模型。
+- 从 `src/config.ts` 导出 `getMode()` 辅助函数和 `AIMode` 类型。
 
 ## [1.0.0] - 2026-03-27
 
-### Added
+### 新增
 
-- **Core execution functions**: `runSteps()`, `runUserFlow()`, `generatePlaywrightTest()`, `executeWithAutoHealing()`
-- **Multi-model assertion engine**: consensus-based validation using Claude and Gemini with arbiter for disagreements
-- **Redis-based step caching**: cache-first execution with AI fallback and auto-healing
-- **Configurable AI models**: 8 model slots for different use cases (step execution, assertions, extraction, etc.)
-- **AI Gateway support**: route through Vercel AI Gateway or use direct provider SDKs
-- **Placeholder system**: `{{run.*}}`, `{{global.*}}`, `{{data.*}}`, and `{{email.*}}` dynamic value injection
-- **Email extraction**: pluggable email provider interface with built-in emailsink provider
-- **Data extraction**: AI-powered extraction of values from page snapshots and URLs
-- **Wait conditions**: AI-evaluated wait conditions with exponential backoff
-- **Secure script runner**: AST-validated Playwright script execution with whitelisted APIs
-- **Telemetry**: optional Axiom/OpenTelemetry tracing via environment variables
-- **Structured logging**: Pino-based logger with configurable log levels
-- **Global configuration**: `configure()` function for models, gateway, email provider, upload path
+- **核心执行函数**：`runSteps()`、`runUserFlow()`、`generatePlaywrightTest()`、`executeWithAutoHealing()`。
+- **多模型断言引擎**：使用 Claude 和 Gemini 进行共识验证，意见不一致时由仲裁模型裁定。
+- **基于 Redis 的步骤缓存**：优先执行缓存，失败时回退到 AI 并自动修复。
+- **可配置的 AI 模型**：提供 8 个模型配置项，适用于步骤执行、断言、数据提取等不同场景。
+- **支持 AI 网关**：通过 Vercel AI Gateway 路由请求，或直接使用模型供应商的 SDK。
+- **占位符系统**：通过 `{{run.*}}`、`{{global.*}}`、`{{data.*}}` 和 `{{email.*}}` 注入动态值。
+- **邮件提取**：可插拔的邮件供应商接口，内置 emailsink 供应商。
+- **数据提取**：使用 AI 从页面快照和 URL 中提取数据。
+- **等待条件**：使用 AI 判断等待条件，并采用指数退避策略。
+- **安全脚本运行器**：通过 AST 验证 Playwright 脚本，仅允许调用白名单中的 API。
+- **遥测**：可通过环境变量选择性启用 Axiom/OpenTelemetry 追踪。
+- **结构化日志**：基于 Pino 的日志记录器，支持配置日志级别。
+- **全局配置**：通过 `configure()` 函数配置模型、网关、邮件供应商和上传路径。

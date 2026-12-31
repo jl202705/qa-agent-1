@@ -69,7 +69,7 @@ describe("config", () => {
     configure({
       ai: { models: { stepExecution: "custom/my-model" } },
     });
-    // Other keys should still return their defaults
+    // 其他键仍应返回默认值
     expect(getModelId("utility")).toBe(DEFAULT_MODELS.utility);
   });
 
@@ -88,7 +88,7 @@ describe("config", () => {
       },
     });
 
-    // Verify config is populated
+    // 验证配置已填充
     expect(getConfig().uploadBasePath).toBeDefined();
     expect(getConfig().ai).toBeDefined();
     expect(getConfig().email).toBeDefined();

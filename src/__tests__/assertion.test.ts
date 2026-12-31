@@ -1,23 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Disable Axiom instrumentation
+// 禁用 Axiom 埋点
 vi.mock("../instrumentation", () => ({
   isAxiomEnabled: () => false,
   initTelemetry: vi.fn(),
 }));
 
-// Mock models.resolveModel to return the model id string so our AI mock can
-// branch based on the model identifier.
+// mock models.resolveModel，使其返回模型 ID 字符串，
+// 以便 AI mock 可以根据模型标识分支。
 vi.mock("../models", () => ({
   resolveModel: (id: string) => id,
 }));
 
-// Mock logger to silence output
+// mock logger，以静默测试输出
 vi.mock("../logger", () => ({
   logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
-// Mock the AI SDK - return mocked functions we can control in tests
+// mock AI SDK，返回可在测试中控制的函数
 vi.mock("ai", async (importOriginal) => {
   const actual = await importOriginal<typeof import("ai")>();
   return {
@@ -28,7 +28,7 @@ vi.mock("ai", async (importOriginal) => {
   };
 });
 
-// Mock utils used by the assertion flow
+// mock 断言流程使用的工具函数
 vi.mock("../utils", () => ({
   safeSnapshot: vi.fn().mockResolvedValue("snapshot content"),
   withTimeout: vi.fn((p: Promise<unknown>) => p),
@@ -51,8 +51,8 @@ const mockTest = { info: () => ({ annotations: [] }) } as any;
 
 type AssertionObj = { assertionPassed: boolean; confidenceScore: number; reasoning: string };
 
-// Helper: build a generateText mock impl that dispatches based on model id
-// and whether a structured `output` was requested.
+// 辅助函数：构建 generateText mock 实现，
+// 根据模型 ID 和是否请求结构化 `output` 分发调用。
 function makeGenerateTextImpl(opts: {
   claude: AssertionObj;
   gemini: AssertionObj | (() => AssertionObj);
@@ -63,7 +63,7 @@ function makeGenerateTextImpl(opts: {
     const wantsStructured = Boolean(args.output);
 
     if (!wantsStructured) {
-      // Claude's first call returns free-form text
+      // Claude 的首次调用返回自由格式文本
       return { text: "claude text" } as any;
     }
 
@@ -214,7 +214,7 @@ describe("assert consensus logic", () => {
   it("retries when model wrapper times out (withTimeout rejection)", async () => {
     const page = createMockPage();
 
-    // Make withTimeout reject once to simulate timeout
+    // 让 withTimeout 仅拒绝一次，以模拟超时
     vi.mocked(withTimeout).mockImplementationOnce(() => Promise.reject(new Error("timed out")) as any);
 
     vi.mocked(generateText).mockImplementation(
@@ -277,7 +277,7 @@ describe("consensusPolicy", () => {
   });
 
   it("still consults the arbiter on disagreement when policy is the default", async () => {
-    // No configure() — should use default "consult-arbiter-on-disagreement"
+    // 未调用 configure()，应使用默认的 "consult-arbiter-on-disagreement"
     const page = createMockPage();
     let arbiterCalled = false;
 

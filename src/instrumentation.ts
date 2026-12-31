@@ -12,11 +12,11 @@ let initialized = false;
 let enabled = false;
 
 /**
- * Initializes Axiom AI tracing. Idempotent — safe to call multiple times.
+ * 初始化 Axiom AI 追踪。具有幂等性，可安全地重复调用。
  *
- * Resolution order: `configure({ telemetry: ... })` first, then
- * `AXIOM_TOKEN`/`AXIOM_DATASET` env vars. If neither is set, telemetry stays
- * disabled and AI calls run unwrapped.
+ * 配置优先级：先读取 `configure({ telemetry: ... })`，再读取
+ * `AXIOM_TOKEN`/`AXIOM_DATASET` 环境变量。如果两者都未设置，
+ * Telemetry 保持禁用，AI 调用不会被包装。
  */
 export function initTelemetry() {
   if (initialized) return;
@@ -60,16 +60,15 @@ export function initTelemetry() {
 }
 
 /**
- * Returns true iff `initTelemetry()` succeeded (token + dataset were set).
- * Use this at call sites — not a cached const — so post-`configure()` state
- * is reflected.
+ * 当且仅当 `initTelemetry()` 成立（已设置令牌和数据集）时返回 true。
+ * 调用处应使用此函数，而不是缓存常量，以便反映 `configure()` 后的状态。
  */
 export function isAxiomEnabled(): boolean {
   if (!initialized) initTelemetry();
   return enabled;
 }
 
-/** @internal Reset for tests. */
+/** @internal 重置测试状态。 */
 export function resetTelemetry() {
   initialized = false;
   enabled = false;

@@ -35,13 +35,13 @@ describe("cua/client/getOpenAIClient", () => {
     process.env.OPENAI_API_KEY = "sk-test";
     const client = getOpenAIClient("none");
     expect(client).toBeDefined();
-    // Singleton: second call returns the same instance.
+    // 单例：第二次调用应返回相同实例。
     expect(getOpenAIClient("none")).toBe(client);
   });
 
   it("succeeds with gateway='none' even when global gateway is non-none (hybrid case)", () => {
-    // Per-step override path: global says openrouter, but a CUA step resolves
-    // its gateway to 'none' and passes that explicitly.
+    // 步骤级覆盖路径：全局网关为 openrouter，
+    // 但 CUA 步骤将网关解析为 'none' 并显式传入。
     configure({ ai: { gateway: "openrouter" } });
     process.env.OPENAI_API_KEY = "sk-test";
     const client = getOpenAIClient("none");

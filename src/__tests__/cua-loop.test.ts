@@ -94,7 +94,7 @@ describe("cua/loop/runCUALoop", () => {
     expect(keyboard.type).toHaveBeenCalledWith("hello");
     expect(finalText).toBe("All done.");
 
-    // First call is the initial instruction; subsequent calls carry the screenshot back.
+    // 第一次调用发送初始指令；后续调用会将截图传回。
     expect(create).toHaveBeenCalledTimes(3);
     const firstArgs = create.mock.calls[0][0];
     expect(firstArgs.input).toEqual([
@@ -142,7 +142,7 @@ describe("cua/loop/runCUALoop", () => {
       client: client as unknown as OpenAI,
     });
 
-    // 1 initial + 3 screenshot turns = 4 calls.
+    // 1 次初始调用 + 3 次截图回合 = 共 4 次调用。
     expect(create).toHaveBeenCalledTimes(4);
   });
 

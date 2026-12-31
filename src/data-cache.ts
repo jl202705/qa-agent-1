@@ -9,12 +9,12 @@ import { Step } from "./types";
 import { generatePhoneNumber } from "./utils";
 
 // =============================================================================
-// Types
+// 类型
 // =============================================================================
 
 /**
- * Local placeholders that are fresh for each runSteps call.
- * These values are NOT persisted and are regenerated every time.
+ * 每次 runSteps 调用都会重新生成的本地占位符。
+ * 这些值不会持久化，并且每次都会重新生成。
  */
 export type LocalPlaceholders = {
   "{{run.shortid}}": string;
@@ -23,14 +23,13 @@ export type LocalPlaceholders = {
   "{{run.dynamicEmail}}": string;
   "{{run.phoneNumber}}": string;
 } & {
-  // Values extracted at runtime via `extract` with scope "local" are stored as {{run.<as>}}.
+  // 运行时通过 scope 为 "local" 的 `extract` 提取的值存为 {{run.<as>}}。
   [key: string]: string;
 };
 
 /**
- * Global placeholders that are shared across all tests within an execution.
- * These values are persisted to Redis and loaded for subsequent runSteps calls
- * with the same executionId.
+ * 一次执行中的所有测试共享的全局占位符。
+ * 这些值会持久化到 Redis，具有相同 executionId 的后续 runSteps 调用会加载它们。
  */
 export type GlobalPlaceholders = {
   "{{global.shortid}}": string;
@@ -39,13 +38,13 @@ export type GlobalPlaceholders = {
   "{{global.dynamicEmail}}": string;
   "{{global.phoneNumber}}": string;
 } & {
-  // Values extracted at runtime via `extract` with scope "global" are stored as {{global.<as>}}.
+  // 运行时通过 scope 为 "global" 的 `extract` 提取的值存为 {{global.<as>}}。
   [key: string]: string;
 };
 
 /**
- * Project data placeholders for {{data.key}} syntax.
- * These are stored in Redis and managed via project settings.
+ * 使用 {{data.key}} 语法的项目数据占位符。
+ * 这些值存储在 Redis 中，并通过项目设置管理。
  */
 export type ProjectDataPlaceholders = Record<string, string>;
 
@@ -54,9 +53,8 @@ export type AssertionItem = {
   effort?: "low" | "high";
   images?: string[];
   /**
-   * When true, `runSteps` records a video while executing the surrounding
-   * steps and passes it to the assertion for evaluation. Useful for
-   * ephemeral UI like toasts that a screenshot may miss.
+   * 为 true 时，`runSteps` 会在执行周边步骤时录制视频，
+   * 并将录像交给断言评估。适用于截图可能漏掉的短暂 UI（如提示框）。
    */
   video?: boolean;
 };
@@ -71,13 +69,13 @@ export type ProcessPlaceholdersResult = {
 };
 
 // =============================================================================
-// Constants
+// 常量
 // =============================================================================
 
 /**
- * Pattern to match email extraction placeholders.
- * Format: {{email.<type>:<prompt>}} or {{email.<type>:<prompt>:<email>}}
- * Examples:
+ * 匹配邮件提取占位符的模式。
+ * 格式：{{email.<type>:<prompt>}} 或 {{email.<type>:<prompt>:<email>}}
+ * 示例：
  *   - {{email.otp:get the 6 digit verification code}}
  *   - {{email.otp:get the 6 digit verification code:sandeep@bug0.ai}}
  *   - {{email.link:get the magic link url}}
@@ -108,19 +106,19 @@ const GLOBAL_PLACEHOLDER_PATTERN = /\{\{global\.\w+\}\}/;
 const PROJECT_DATA_PLACEHOLDER_PATTERN = /\{\{data\.(\w+)\}\}/g;
 
 // =============================================================================
-// Redis Operations (Global Values)
+// Redis 操作（全局值）
 // =============================================================================
 
 /**
- * Generates a Redis key for storing global values for an execution.
+ * 生成用于存储一次执行全局值的 Redis 键。
  */
 function getRedisKey(executionId: string): string {
   return `execution:${executionId}:globals`;
 }
 
 /**
- * Fetches global values from Redis for a given execution ID.
- * Returns null if no values exist.
+ * 根据执行 ID 从 Redis 获取全局值。
+ * 如果不存在值则返回 null。
  */
 export async function getGlobalValues(
   executionId: string,
@@ -138,8 +136,8 @@ export async function getGlobalValues(
 }
 
 /**
- * Saves global values to Redis for a given execution ID.
- * Sets a 24-hour TTL on the key.
+ * 根据执行 ID 将全局值保存到 Redis。
+ * 为该键设置 24 小时 TTL。
  */
 export async function saveGlobalValues(
   executionId: string,
@@ -150,29 +148,29 @@ export async function saveGlobalValues(
 
   const key = getRedisKey(executionId);
 
-  // Save all values as a hash
+  // 将所有值保存为哈希
   await redis.hset(key, values);
 
-  // Set TTL
+  // 设置 TTL
   await redis.expire(key, GLOBAL_VALUES_TTL_SECONDS);
 
   logger.debug(`Saved global values to Redis for execution: ${executionId}`);
 }
 
 // =============================================================================
-// Redis Operations (Project Data)
+// Redis 操作（项目数据）
 // =============================================================================
 
 /**
- * Generates a Redis key for storing project data.
+ * 生成用于存储项目数据的 Redis 键。
  */
 function getProjectDataRedisKey(projectId: string): string {
   return `project:${projectId}:data`;
 }
 
 /**
- * Fetches project data from Redis for a given project ID.
- * Returns an empty object if no data exists.
+ * 根据项目 ID 从 Redis 获取项目数据。
+ * 如果不存在数据则返回空对象。
  */
 export async function getProjectData(projectId: string): Promise<ProjectDataPlaceholders> {
   const redis = getRedis();
@@ -188,12 +186,12 @@ export async function getProjectData(projectId: string): Promise<ProjectDataPlac
 }
 
 // =============================================================================
-// Value Generation
+// 值生成
 // =============================================================================
 
 /**
- * Generates local values for placeholders.
- * These are fresh for each runSteps call.
+ * 为占位符生成本地值。
+ * 每次 runSteps 调用都会重新生成。
  */
 export async function generateLocalValues(): Promise<LocalPlaceholders> {
   const { faker } = await import("@faker-js/faker");
@@ -210,8 +208,8 @@ export async function generateLocalValues(): Promise<LocalPlaceholders> {
 }
 
 /**
- * Generates global values, reusing any existing values provided.
- * Only generates values for keys that don't exist in existingValues.
+ * 生成全局值，并复用已提供的已有值。
+ * 对 existingValues 中已有的键不会重新生成。
  */
 export async function generateGlobalValues(
   existingValues: Partial<GlobalPlaceholders> | null,
@@ -221,7 +219,7 @@ export async function generateGlobalValues(
   const emailDomain = getConfig().email?.domain;
 
   return {
-    // Preserve any runtime-extracted {{global.<as>}} values so they survive across runSteps calls.
+    // 保留运行时提取的 {{global.<as>}} 值，使其能跨 runSteps 调用保留。
     ...(existingValues ?? {}),
     "{{global.shortid}}": existingValues?.["{{global.shortid}}"] ?? shortid.generate(),
     "{{global.fullName}}": existingValues?.["{{global.fullName}}"] ?? faker.person.fullName(),
@@ -234,19 +232,19 @@ export async function generateGlobalValues(
 }
 
 // =============================================================================
-// Placeholder Detection
+// 占位符检测
 // =============================================================================
 
 /**
- * Checks if any text contains global placeholders.
+ * 检查任意文本是否包含全局占位符。
  */
 export function containsGlobalPlaceholder(text: string): boolean {
   return GLOBAL_PLACEHOLDER_PATTERN.test(text);
 }
 
 /**
- * Scans steps for any global placeholders.
- * Returns true if any step description, data value, or script contains a global placeholder.
+ * 扫描步骤中是否包含全局占位符。
+ * 如果任一步骤描述、数据值或脚本包含全局占位符，则返回 true。
  */
 export function stepsContainGlobalPlaceholders(
   steps: {
@@ -282,7 +280,7 @@ export function stepsContainGlobalPlaceholders(
 }
 
 /**
- * Scans assertions for any global placeholders.
+ * 扫描断言中是否包含全局占位符。
  */
 export function assertionsContainGlobalPlaceholders(assertions?: { assertion: string }[]): boolean {
   if (!assertions) return false;
@@ -297,17 +295,17 @@ export function assertionsContainGlobalPlaceholders(assertions?: { assertion: st
 }
 
 /**
- * Checks if any text contains project data placeholders.
+ * 检查任意文本是否包含项目数据占位符。
  */
 export function containsProjectDataPlaceholder(text: string): boolean {
-  // Reset lastIndex since we're using a global regex
+  // 正在使用全局正则表达式，因此重置 lastIndex
   PROJECT_DATA_PLACEHOLDER_PATTERN.lastIndex = 0;
   return PROJECT_DATA_PLACEHOLDER_PATTERN.test(text);
 }
 
 /**
- * Scans steps for any project data placeholders.
- * Returns true if any step description, data value, or script contains a project data placeholder.
+ * 扫描步骤中是否包含项目数据占位符。
+ * 如果任一步骤描述、数据值或脚本包含项目数据占位符，则返回 true。
  */
 export function stepsContainProjectDataPlaceholders(
   steps: {
@@ -343,12 +341,12 @@ export function stepsContainProjectDataPlaceholders(
 }
 
 // =============================================================================
-// Placeholder Replacement
+// 占位符替换
 // =============================================================================
 
 /**
- * Replaces dynamic placeholders in a string with their corresponding values.
- * Handles {{run.*}}, {{global.*}}, and {{data.*}} placeholders.
+ * 使用对应值替换字符串中的动态占位符。
+ * 支持 {{run.*}}、{{global.*}} 和 {{data.*}} 占位符。
  */
 export function replacePlaceholders(
   text: string,
@@ -358,7 +356,7 @@ export function replacePlaceholders(
 ): string {
   let result = text;
 
-  // Throw if dynamicEmail placeholders are used without an email provider configured
+  // 使用 dynamicEmail 占位符时，如果未配置邮件供应商则抛出错误
   const dynamicEmailPlaceholders = ["{{run.dynamicEmail}}", "{{global.dynamicEmail}}"];
   for (const placeholder of dynamicEmailPlaceholders) {
     if (result.includes(placeholder) && !getConfig().email) {
@@ -368,19 +366,19 @@ export function replacePlaceholders(
     }
   }
 
-  // Replace {{run.*}} placeholders
+  // 替换 {{run.*}} 占位符
   for (const [placeholder, value] of Object.entries(localValues)) {
     result = result.split(placeholder).join(value);
   }
 
-  // Replace {{global.*}} placeholders
+  // 替换 {{global.*}} 占位符
   if (globalValues) {
     for (const [placeholder, value] of Object.entries(globalValues)) {
       result = result.split(placeholder).join(value);
     }
   }
 
-  // Replace {{data.key}} placeholders
+  // 替换 {{data.key}} 占位符
   if (projectDataValues) {
     result = result.replace(/\{\{data\.(\w+)\}\}/g, (match, key) => {
       const value = projectDataValues[key];
@@ -396,14 +394,14 @@ export function replacePlaceholders(
 }
 
 // =============================================================================
-// Main Processing Function
+// 主处理函数
 // =============================================================================
 
 /**
- * Processes steps and assertions to replace dynamic placeholders with consistent values.
- * Handles {{run.*}} placeholders (fresh per call), {{global.*}} placeholders
- * (shared across execution via Redis), and {{data.*}} placeholders (project data from Redis).
- * Returns the processed steps and assertions along with the generated values.
+ * 处理步骤和断言，并使用一致的值替换动态占位符。
+ * 支持 {{run.*}} 占位符（每次调用重新生成）、{{global.*}} 占位符
+ * （通过 Redis 在一次执行中共享）以及 {{data.*}} 占位符（来自 Redis 的项目数据）。
+ * 返回处理后的步骤、断言及生成的值。
  */
 export async function processPlaceholders(
   steps: Step[],
@@ -411,7 +409,7 @@ export async function processPlaceholders(
   executionId?: string,
   projectId?: string,
 ): Promise<ProcessPlaceholdersResult> {
-  // Check if global placeholders are used without executionId
+  // 检查是否在未提供 executionId 时使用了全局占位符
   const hasGlobalPlaceholders =
     stepsContainGlobalPlaceholders(steps) || assertionsContainGlobalPlaceholders(assertions);
 
@@ -422,7 +420,7 @@ export async function processPlaceholders(
     );
   }
 
-  // Check if any step extracts into the global scope without an executionId
+  // 检查是否有步骤在未提供 executionId 时提取全局作用域数据
   const hasGlobalExtract = steps.some((step) => step.extract?.scope === "global");
 
   if (hasGlobalExtract && !executionId) {
@@ -432,7 +430,7 @@ export async function processPlaceholders(
     );
   }
 
-  // Check if project data placeholders are used without projectId
+  // 检查是否在未提供 projectId 时使用了项目数据占位符
   const hasProjectDataPlaceholders = stepsContainProjectDataPlaceholders(steps);
 
   if (hasProjectDataPlaceholders && !projectId) {
@@ -442,34 +440,34 @@ export async function processPlaceholders(
     );
   }
 
-  // Generate fresh run values (always new per runSteps call)
+  // 生成新的运行级值（每次 runSteps 调用都会重新生成）
   const localValues = await generateLocalValues();
 
-  // Handle global values if executionId is provided
+  // 如果提供了 executionId，则处理全局值
   let globalValues: GlobalPlaceholders | undefined;
   if (executionId) {
-    // Try to load existing global values from Redis
+    // 尝试从 Redis 加载已有全局值
     const existingGlobalValues = await getGlobalValues(executionId);
 
-    // Generate global values, reusing existing ones
+    // 生成全局值，并复用已有值
     globalValues = await generateGlobalValues(existingGlobalValues);
 
-    // Save global values back to Redis (updates TTL and adds any new values)
+    // 将全局值写回 Redis（更新 TTL 并新增值）
     await saveGlobalValues(executionId, globalValues);
 
     logger.debug({ globalValues }, `Using global values for execution ${executionId}`);
   }
 
-  // Fetch project data if projectId is provided
+  // 如果提供了 projectId，则获取项目数据
   let projectDataValues: ProjectDataPlaceholders | undefined;
   if (projectId) {
     projectDataValues = await getProjectData(projectId);
     logger.debug({ projectDataValues }, `Using project data for project ${projectId}`);
   }
 
-  // Deep clone and process steps
-  // Note: Email extraction placeholders ({{email.xxx:prompt}}) are NOT resolved here.
-  // They are resolved lazily in runSteps just before each step executes.
+  // 深拷贝并处理步骤
+  // 注意：邮件提取占位符（{{email.xxx:prompt}}）不会在此处解析。
+  // 它们会在 runSteps 中紧邻每个步骤执行前进行延迟解析。
   const processedSteps = steps.map((step) => {
     const processedStep = { ...step };
 
@@ -485,7 +483,7 @@ export async function processPlaceholders(
       }
     }
 
-    // Process script placeholders if present
+    // 如果存在脚本占位符，则进行处理
     if (processedStep.script) {
       processedStep.script = replacePlaceholders(
         processedStep.script,
@@ -495,7 +493,7 @@ export async function processPlaceholders(
       );
     }
 
-    // Process waitUntil placeholders if present
+    // 如果存在 waitUntil 占位符，则进行处理
     if (processedStep.waitUntil) {
       processedStep.waitUntil = replacePlaceholders(
         processedStep.waitUntil,
@@ -508,7 +506,7 @@ export async function processPlaceholders(
     return processedStep;
   });
 
-  // Process assertions if provided
+  // 如果提供了断言，则进行处理
   let processedAssertions: AssertionItem[] | undefined;
   if (assertions) {
     processedAssertions = assertions.map((assertionItem) => ({
@@ -533,10 +531,9 @@ export async function processPlaceholders(
 }
 
 /**
- * Gets the dynamic email to use for email extraction.
- * Only prefers global email when preferGlobal is true (i.e. the current step
- * set actually references {{global.*}} placeholders). Otherwise always returns
- * the run-scoped email so all steps in the current runSteps call share a run scoped email.
+ * 获取用于邮件提取的动态邮件地址。
+ * 仅当 preferGlobal 为 true（即当前步骤集确实引用了 {{global.*}} 占位符）时，
+ * 优先使用全局邮件。否则始终返回运行级邮件，以便当前 runSteps 调用中的所有步骤共享同一个运行级邮件。
  */
 export function getDynamicEmail(
   localValues: LocalPlaceholders,
@@ -550,8 +547,8 @@ export function getDynamicEmail(
 }
 
 /**
- * Resolves email extraction placeholders in step data.
- * This should be called just before step execution to ensure emails have arrived.
+ * 解析步骤数据中的邮件提取占位符。
+ * 应在步骤执行前立即调用，以确保邮件已经送达。
  */
 export async function resolveEmailPlaceholders(step: Step, dynamicEmail: string): Promise<Step> {
   if (!step.data) return step;

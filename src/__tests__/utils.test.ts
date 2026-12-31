@@ -62,7 +62,7 @@ describe("generatePhoneNumber", () => {
   });
 
   it("does not start with zero", () => {
-    // Run multiple times to increase confidence
+    // 多次运行以提高可信度
     for (let i = 0; i < 20; i++) {
       const phone = generatePhoneNumber();
       expect(phone[0]).not.toBe("0");

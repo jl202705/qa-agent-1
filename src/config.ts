@@ -1,45 +1,46 @@
 import { initTelemetry } from "./instrumentation";
 
 export type EmailProvider = {
-  /** Domain for generating test emails (e.g. "emailsink.dev") */
+  /** 用于生成测试邮件的域名（例如 "emailsink.dev"） */
   domain: string;
   /**
-   * Function to extract content from an email.
-   * Called with the email address and a prompt describing what to extract.
-   * Should return the extracted string value.
+   * 从邮件中提取内容的函数。
+   * 调用时传入邮件地址以及描述提取目标的提示词。
+   * 应返回提取出的字符串值。
    */
   extractContent: (params: { email: string; prompt: string }) => Promise<string>;
 };
 
 export type AIGateway = "vercel" | "openrouter" | "opencodezen" | "cloudflare" | "none";
+export const DEFAULT_GATEWAY: AIGateway = "openrouter";
 
 /**
- * Execution mode for browser automation.
- * - "snapshot" (default): ARIA accessibility snapshot + aria-ref locators (works with any gateway).
- * - "cua": OpenAI Responses API with the built-in `computer` tool — visual, coordinate-based
- *   actions. Requires OPENAI_API_KEY and gateway: "none".
+ * 浏览器自动化的执行模式。
+ * - "snapshot"（默认）：ARIA 无障碍快照 + aria-ref 定位器（适用于所有网关）。
+ * - "cua"：使用内置 `computer` 工具的 OpenAI Responses API，以视觉和坐标为基础执行操作。
+ *   需要 OPENAI_API_KEY 且 gateway 为 "none"。
  */
 export type AIMode = "snapshot" | "cua";
 
 export type ModelConfig = {
-  /** Model for executing individual steps. Default: google/gemini-3-flash */
+  /** 执行单个步骤使用的模型。默认值：google/gemini-3-flash */
   stepExecution?: string;
-  /** Model for running user flows (low effort). Default: google/gemini-3-flash-preview */
+  /** 运行用户流程使用的模型（低算力）。默认值：google/gemini-3-flash-preview */
   userFlowLow?: string;
-  /** Model for running user flows (high effort). Default: google/gemini-3.1-pro-preview */
+  /** 运行用户流程使用的模型（高算力）。默认值：google/gemini-3.1-pro-preview */
   userFlowHigh?: string;
-  /** Model for assertions (primary). Default: anthropic/claude-haiku-4.5 */
+  /** 断言使用的主模型。默认值：anthropic/claude-haiku-4.5 */
   assertionPrimary?: string;
-  /** Model for assertions (secondary). Default: google/gemini-3-flash */
+  /** 断言使用的次模型。默认值：google/gemini-3-flash */
   assertionSecondary?: string;
-  /** Model for assertion arbiter. Default: google/gemini-3.1-pro-preview */
+  /** 断言仲裁模型。默认值：google/gemini-3.1-pro-preview */
   assertionArbiter?: string;
-  /** Model for data extraction, wait conditions, and lightweight tasks. Default: google/gemini-2.5-flash */
+  /** 数据提取、等待条件和轻量任务使用的模型。默认值：google/gemini-2.5-flash */
   utility?: string;
   /**
-   * Model for CUA mode (OpenAI Responses API + built-in `computer` tool).
-   * Locked to "gpt-5.5" — passing this field to `configure()` currently throws.
-   * Override may be re-enabled in a future release.
+   * CUA 模式使用的模型（OpenAI Responses API + 内置 `computer` 工具）。
+   * 固定为 "gpt-5.5"；目前向 `configure()` 传入此字段会抛出错误。
+   * 未来版本可能重新允许覆盖。
    */
   cua?: string;
 };
@@ -56,10 +57,9 @@ export const DEFAULT_MODELS: Required<ModelConfig> = {
 };
 
 /**
- * Per-call / per-step override of the global `ai` config. Same shape as
- * `Config["ai"]`, all fields optional. Used by `runSteps`, individual `Step`s,
- * and `runUserFlow` to switch mode/gateway/models for part of a run without
- * touching `configure()`.
+ * 对全局 `ai` 配置的调用级或步骤级覆盖。结构与 `Config["ai"]` 相同，
+ * 所有字段均为可选。供 `runSteps`、单个 `Step` 和 `runUserFlow` 使用，
+ * 可在不调用 `configure()` 的情况下切换局部运行的模式、网关或模型。
  */
 export type AIOverride = {
   gateway?: AIGateway;
@@ -69,21 +69,19 @@ export type AIOverride = {
 
 export type RedisConfig = {
   /**
-   * Redis connection URL used for step caching, {{global.*}} placeholders,
-   * and project data. Falls back to `process.env.REDIS_URL` when omitted.
-   * If neither is set, those features are disabled.
+   * Redis 连接 URL，用于步骤缓存、{{global.*}} 占位符和项目数据。
+   * 未设置时回退到 `process.env.REDIS_URL`。
+   * 两者均未设置时，这些功能处于禁用状态。
    */
   url?: string;
 };
 
 /**
- * Policy for resolving disagreements between the primary and secondary
- * assertion models.
- * - "consult-arbiter-on-disagreement" (default): a third arbiter model
- *   makes the final call. Best when you trust the arbiter to break ties.
- * - "fail-on-disagreement": any disagreement fails the assertion
- *   immediately. Strictest possible setting — useful when you'd rather
- *   surface flakiness/ambiguity than risk a single model being wrong.
+ * 主、次断言模型意见不一致时的处理策略。
+ * - "consult-arbiter-on-disagreement"（默认）：由第三个仲裁模型作最终决定。
+ *   当您信任仲裁模型裁定分歧时，建议使用此选项。
+ * - "fail-on-disagreement"：只要意见不一致，立即使断言失败。
+ *   这是最严格的设置；如果希望主动暴露不稳定性或歧义，而不接受单个模型判断错误的风险，可使用此选项。
  */
 export type ConsensusPolicy =
   | "consult-arbiter-on-disagreement"
@@ -91,21 +89,21 @@ export type ConsensusPolicy =
 
 export type AssertionsConfig = {
   /**
-   * How to resolve disagreements between the primary and secondary
-   * assertion models. Defaults to "consult-arbiter-on-disagreement".
+   * 主、次断言模型意见不一致时的处理方式。
+   * 默认值为 "consult-arbiter-on-disagreement"。
    */
   consensusPolicy?: ConsensusPolicy;
 };
 
 export type TelemetryConfig = {
   /**
-   * Axiom API token for OpenTelemetry tracing of AI calls.
-   * Falls back to `process.env.AXIOM_TOKEN` when omitted.
+   * 用于 AI 调用 OpenTelemetry 追踪的 Axiom API 令牌。
+   * 未设置时回退到 `process.env.AXIOM_TOKEN`。
    */
   axiomToken?: string;
   /**
-   * Axiom dataset for trace storage.
-   * Falls back to `process.env.AXIOM_DATASET` when omitted.
+   * 用于存储追踪数据的 Axiom 数据集。
+   * 未设置时回退到 `process.env.AXIOM_DATASET`。
    */
   axiomDataset?: string;
 };
@@ -113,18 +111,17 @@ export type TelemetryConfig = {
 type Config = {
   email?: EmailProvider;
   ai?: AIOverride;
-  /** Base path for file uploads. Default: "./uploads" */
+  /** 文件上传的基础路径。默认值："./uploads" */
   uploadBasePath?: string;
-  /** Redis connection. When omitted, falls back to `REDIS_URL` env var. */
+  /** Redis 连接。未设置时回退到 `REDIS_URL` 环境变量。 */
   redis?: RedisConfig;
-  /** Telemetry (Axiom) connection. When omitted, falls back to `AXIOM_TOKEN`/`AXIOM_DATASET` env vars. */
+  /** Telemetry（Axiom）连接。未设置时回退到 `AXIOM_TOKEN`/`AXIOM_DATASET` 环境变量。 */
   telemetry?: TelemetryConfig;
-  /** Behavior of the multi-model assertion consensus engine. */
+  /** 多模型断言共识引擎的行为配置。 */
   assertions?: AssertionsConfig;
   /**
-   * Directory used to temporarily store video recordings for video-flagged
-   * assertions. Defaults to `/tmp/passmark-recordings`. Files are deleted
-   * after the assertions consume them.
+   * 存放视频断言临时录像的目录。
+   * 默认值为 `/tmp/passmark-recordings`。断言完成后会删除相应文件。
    */
   videoDir?: string;
 };
@@ -132,10 +129,10 @@ type Config = {
 let globalConfig: Config = {};
 
 /**
- * Sets global configuration for Passmark. Call once before using any functions.
- * Subsequent calls merge with existing config (does not reset unset fields).
+ * 设置 Passmark 的全局配置。使用任何功能前应先调用一次。
+ * 后续调用会与现有配置合并，不会重置未设置的字段。
  *
- * @param config - Configuration options for AI gateway, models, email, and uploads
+ * @param config - AI 网关、模型、邮件和上传的配置选项
  *
  * @example
  * ```typescript
@@ -160,42 +157,41 @@ export function configure(config: Config) {
 }
 
 /**
- * Returns the current global configuration.
+ * 返回当前的全局配置。
  */
 export function getConfig(): Config {
   return globalConfig;
 }
 
 /**
- * Returns the configured model ID for a given use case, falling back to the default.
+ * 根据指定用途返回已配置的模型 ID，未配置时使用默认值。
  *
- * @param key - The model use case key (e.g. "stepExecution", "utility")
- * @returns The model identifier string (e.g. "google/gemini-3-flash")
+ * @param key - 模型用途键（例如 "stepExecution"、"utility"）
+ * @returns 模型标识符字符串（例如 "google/gemini-3-flash"）
  */
 export function getModelId(key: keyof ModelConfig): string {
   return getConfig().ai?.models?.[key] ?? DEFAULT_MODELS[key];
 }
 
 /**
- * Returns the configured execution mode ("snapshot" | "cua").
- * Defaults to "snapshot" so existing users see no behavior change.
+ * 返回已配置的执行模式（"snapshot" | "cua"）。
+ * 默认为 "snapshot"，以保持现有用户的行为不变。
  */
 export function getMode(): AIMode {
   return getConfig().ai?.mode ?? "snapshot";
 }
 
 /**
- * Returns the effective consensus policy. Defaults to
- * "consult-arbiter-on-disagreement" so existing users see no change.
+ * 返回实际使用的共识策略。
+ * 默认为 "consult-arbiter-on-disagreement"，以保持现有用户的行为不变。
  */
 export function getConsensusPolicy(): ConsensusPolicy {
   return getConfig().assertions?.consensusPolicy ?? "consult-arbiter-on-disagreement";
 }
 
 /**
- * Effective AI config for a single step / call after merging overrides with
- * the global config. `getModelId` looks up a model with the same precedence
- * as the layer search.
+ * 将覆盖配置与全局配置合并后，某个步骤或调用实际使用的 AI 配置。
+ * `getModelId` 按相同的层级优先级查找模型。
  */
 export type ResolvedAI = {
   mode: AIMode;
@@ -208,15 +204,15 @@ const CUA_LOCK_MESSAGE =
   `Remove the "cua" field from your ai config.`;
 
 /**
- * Merge AI overrides into the global config. Later args win.
+ * 将 AI 覆盖配置合并到全局配置中，后面的参数优先。
  *
- * Precedence (right-to-left): the last override wins, then earlier overrides,
- * then the global `configure()` value, then `DEFAULT_MODELS`.
+ * 优先级（从右到左）：最后一个覆盖配置优先，其次是较早的覆盖配置，
+ * 然后是全局 `configure()` 值，最后是 `DEFAULT_MODELS`。
  *
- * Example: `resolveAI(callLevelAi, stepAi)` → step beats call beats global.
+ * 示例：`resolveAI(callLevelAi, stepAi)` → 步骤级覆盖优于调用级覆盖，调用级覆盖优于全局配置。
  *
- * Throws if any override sets `models.cua` (CUA model is locked, same rule
- * `configure()` enforces).
+ * 如果任何覆盖配置设置了 `models.cua`，则抛出错误
+ * （CUA 模型被锁定，与 `configure()` 的规则相同）。
  */
 export function resolveAI(...overrides: (AIOverride | undefined)[]): ResolvedAI {
   for (const layer of overrides) {
@@ -233,7 +229,7 @@ export function resolveAI(...overrides: (AIOverride | undefined)[]): ResolvedAI 
     return undefined;
   };
   const mode = (lastDefined("mode") as AIMode | undefined) ?? "snapshot";
-  const gateway = (lastDefined("gateway") as AIGateway | undefined) ?? "none";
+  const gateway = (lastDefined("gateway") as AIGateway | undefined) ?? DEFAULT_GATEWAY;
   const getModelIdForKey = (key: keyof ModelConfig): string => {
     for (let i = layers.length - 1; i >= 0; i--) {
       const v = layers[i]?.models?.[key];
@@ -244,7 +240,7 @@ export function resolveAI(...overrides: (AIOverride | undefined)[]): ResolvedAI 
   return { mode, gateway, getModelId: getModelIdForKey };
 }
 
-/** @internal Reset config to empty state. Used for testing only. */
+/** @internal 将配置重置为空状态，仅用于测试。 */
 export function resetConfig() {
   globalConfig = {};
 }

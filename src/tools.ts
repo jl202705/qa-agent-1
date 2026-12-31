@@ -39,9 +39,9 @@ type ToolSettings = {
 export function getAItools(page: Page, settings?: ToolSettings) {
   const playwrightTools = new PlaywrightTools(page, settings);
 
-  // Only wrap tools with Axiom instrumentation when Axiom is configured.
-  // Resolved per-call so users who call `configure({ telemetry })` before
-  // `runSteps` (rather than setting env vars) still get instrumentation.
+  // 仅在配置了 Axiom 时使用其工具埋点。
+  // 每次调用时重新解析，以支持在 `runSteps` 前调用 `configure({ telemetry })`
+  // 的配置方式，而不仅限于通过环境变量配置。
   const maybeWrapTool: typeof wrapTool = isAxiomEnabled()
     ? wrapTool
     : <T>(_name: string, t: T): T => t;
@@ -53,8 +53,8 @@ export function getAItools(page: Page, settings?: ToolSettings) {
     try {
       const result = await fn(args);
 
-      // tab-manager's persistent 'page' listener auto-switches active focus
-      // when a new tab opens, so getSnapshot() below targets it automatically.
+      // tab-manager 持续监听 'page'，新标签页打开时会自动切换当前焦点，
+      // 因此下方 getSnapshot() 会自动以新页面为目标。
       const snapshot = await playwrightTools.getSnapshot();
       return { ...result, snapshot };
     } catch (_error) {
@@ -380,8 +380,8 @@ class PlaywrightTools {
     reasoning: z.string().describe("A quick one-line reasoning behind this action"),
   });
   public async takeScreenshot({ fullPage: _fullPage }: z.infer<typeof this.screenshotSchema>) {
-    // temporarily disabling fullPage as it sometimes causes issues with vision based models if dimension is too large.
-    // we can re-enable this in the future with some dimension checks and optimizations if needed
+    // 暂时禁用 fullPage，因为尺寸过大时可能影响视觉模型；
+    // 后续可通过尺寸检查和优化重新启用。
     const screenshot = (await this.page.screenshot({ fullPage: false })).toString("base64");
     return screenshot;
   }
@@ -486,8 +486,8 @@ class PlaywrightTools {
     reasoning: z.string().describe("A quick one-line reasoning behind this action"),
   });
   public async stop(_: z.infer<typeof this.stopSchema>) {
-    // brief sleep to ensure any ongoing navigation or actions are complete
-    // before the agent loop terminates via the `hasToolCall("browser_stop")` stop condition
+    // 短暂等待，确保正在进行的导航或操作已完成，
+    // 然后代理循环再通过 `hasToolCall("browser_stop")` 停止条件退出
     await new Promise((resolve) => setTimeout(resolve, STOP_DELAY));
     return { success: true, message: "Execution stopped" };
   }
@@ -521,7 +521,7 @@ class PlaywrightTools {
       .locator(`aria-ref=${targetRef}`)
       .describe(targetElementDescription);
 
-    // Use two hover steps to ensure dragover events fire correctly across browsers
+    // 使用两次悬停操作，以确保各浏览器都能正确触发 dragover 事件
     await sourceLocator.hover({ timeout: LOCATOR_ACTION_TIMEOUT });
     await this.page.mouse.down();
     await targetLocator.hover({ timeout: LOCATOR_ACTION_TIMEOUT });
@@ -584,12 +584,12 @@ class PlaywrightTools {
   }: z.infer<typeof this.uploadFileSchema>) {
     const locator = this.page.locator(`aria-ref=${ref}`).describe(elementDescription);
 
-    // We expect to find these files in the `./uploads` directory if no base path is configured
+    // 未配置基础路径时，预期在 `./uploads` 目录中找到这些文件
     const uploadBasePath = getConfig().uploadBasePath || "./uploads";
     const prefixedFilePaths = filePaths.map((filePath) => resolveUploadPath(filePath, uploadBasePath));
 
-    // File uploads are not cached for now as it needs a two step process
-    // We can solve this later by introducing multi-action caching if needed
+    // 文件上传目前不会缓存，因为流程包含两个步骤
+    // 后续可以通过多操作缓存机制支持
     const fileChooserPromise = this.page.waitForEvent("filechooser");
     await locator.click({ timeout: LOCATOR_ACTION_TIMEOUT });
     const fileChooser = await fileChooserPromise;
@@ -638,9 +638,9 @@ class PlaywrightTools {
   }
 
   /**
-   * Prepares cache data for a step action. Stores it on the instance
-   * instead of writing to Redis directly. The caller (runSteps in index.ts)
-   * decides whether to persist based on a logic (for now the number of tool calls).
+   * 为步骤操作准备缓存数据，存储在当前实例中而不是直接写入 Redis。
+   * 调用方（index.ts 中的 runSteps）会根据既定逻辑决定是否持久化
+   * （目前根据工具调用次数决定）。
    */
   private prepareCacheData(
     cachedLocator: string,
@@ -654,14 +654,14 @@ class PlaywrightTools {
 
     const ACTIONS_THAT_REQUIRE_NO_LOCATOR = ["waitForText"];
 
-    // Skip caching if no locator is provided, unless it's an action that doesn't require a locator
+    // 未提供定位器时跳过缓存，除非该操作本身不需要定位器
     if (!cachedLocator && ACTIONS_THAT_REQUIRE_NO_LOCATOR.indexOf(action) === -1) {
       return;
     }
 
     /**
-     *  If the current step's data contains values that are also present in the generated locator, it's likely that the locator is overfitted to those specific values and may not be reusable in future runs.
-     *  In such cases, we should avoid caching to prevent storing non-reusable locators.
+     *  如果当前步骤的数据值也出现在生成的定位器中，定位器可能只适配了这些特定值，
+     *  在后续运行中不具备复用性。此时应避免缓存，以免保存不可复用的定位器。
      */
     let isCacheable = true;
     if (this.currentStep.data && cachedLocator) {

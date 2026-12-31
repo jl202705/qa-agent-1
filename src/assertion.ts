@@ -21,21 +21,21 @@ const assertionSchema = z.object({
 });
 
 /**
- * Multi-model consensus assertion engine.
- * Runs Claude and Gemini in parallel; if they disagree, a third model (arbiter) makes the final call.
- * An assertion passes only if both models agree (or the arbiter decides).
- * Automatically retries failed assertions once with a fresh page snapshot.
+ * 多模型共识断言引擎。
+ * 并行运行 Claude 和 Gemini；如果意见不一致，由第三个模型（仲裁器）作最终决定。
+ * 只有两个模型意见一致（或仲裁器判定通过）时，断言才会通过。
+ * 断言失败时会使用新的页面快照自动重试一次。
  *
- * @param options - Assertion configuration
- * @param options.page - The Playwright page instance to take snapshots from
- * @param options.assertion - Natural language assertion to validate (e.g. "The cart shows 3 items")
- * @param options.expect - Playwright expect function, used to fail the test on assertion failure
- * @param options.effort - "low" (default) or "high" — high enables thinking mode for deeper analysis
- * @param options.images - Optional base64 screenshot images to provide to the models
- * @param options.failSilently - When true, returns the result without failing the test
- * @param options.test - Playwright test instance for attaching metadata
- * @returns A string summary of the assertion result
- * @throws Fails the Playwright test via expect when assertion fails (unless failSilently is true)
+ * @param options - 断言配置
+ * @param options.page - 用于生成快照的 Playwright 页面实例
+ * @param options.assertion - 待验证的自然语言断言（例如“购物车中有 3 件商品”）
+ * @param options.expect - 用于断言失败时使测试失败的 Playwright expect 函数
+ * @param options.effort - "low"（默认）或 "high"；high 会启用深度分析模式
+ * @param options.images - 可选的 base64 截图，供模型分析
+ * @param options.failSilently - 为 true 时返回结果但不使测试失败
+ * @param options.test - 用于附加元数据的 Playwright 测试实例
+ * @returns 断言结果摘要字符串
+ * @throws 断言失败时通过 expect 使 Playwright 测试失败（除非启用 failSilently）
  *
  * @example
  * ```typescript
@@ -63,10 +63,9 @@ export const assert = async ({
 }: AssertionOptions): Promise<string> => {
   const thinkingEnabled = effort === "high";
 
-  // Video assertion path: when a recorded video is provided, evaluate the
-  // assertion against the full video using a video-capable Gemini model.
-  // Consensus isn't available here (Claude doesn't accept video), so this is
-  // a single-model call. The screenshot/snapshot path below is unchanged.
+  // 视频断言路径：提供录像后，使用支持视频的 Gemini 模型评估整个录像。
+  // 此处无法使用共识机制（Claude 不接受视频输入），因此只调用单个模型。
+  // 下方的截图/快照路径保持不变。
   if (video && videoFilePath) {
     logger.debug({ assertion, videoFilePath }, "Running video assertion path");
     const runVideoAssertion = async (): Promise<AssertionResult> => {
@@ -168,9 +167,9 @@ Never hallucinate. Be truthful and if you are not sure, use a low confidence sco
       },
     ];
 
-    // Claude assertion function
+    // Claude 断言函数
     const getClaudeAssertion = async (): Promise<AssertionResult> => {
-      // First get Claude's text response with thinking if enabled
+      // 首先获取 Claude 的文本响应，如已启用则包含思考过程
       const { text } = await generateText({
         model: resolveModel(getModelId("assertionPrimary")),
         temperature: 0,
@@ -187,7 +186,7 @@ Never hallucinate. Be truthful and if you are not sure, use a low confidence sco
         messages,
       });
 
-      // Convert Claude's response to structured format using Haiku
+      // 使用 Haiku 将 Claude 的响应转换为结构化格式
       const { output } = await generateText({
         model: resolveModel(getModelId("assertionPrimary")),
         temperature: 0.1,
@@ -198,7 +197,7 @@ Never hallucinate. Be truthful and if you are not sure, use a low confidence sco
       return output;
     };
 
-    // Gemini assertion function
+    // Gemini 断言函数
     const getGeminiAssertion = async (): Promise<AssertionResult> => {
       const { output } = await generateText({
         model: resolveModel(getModelId("assertionSecondary")),
@@ -222,7 +221,7 @@ Never hallucinate. Be truthful and if you are not sure, use a low confidence sco
       return output;
     };
 
-    // Arbiter function using Gemini 2.5 Pro with thinking enabled
+    // 使用启用思考功能的 Gemini 2.5 Pro 作为仲裁函数
     const getArbiterDecision = async (
       claudeResult: AssertionResult,
       geminiResult: AssertionResult,
@@ -304,13 +303,13 @@ Please carefully review the evidence (screenshot and accessibility snapshot (whe
 
     const runAssertion = async (attempt = 0): Promise<AssertionResult> => {
       try {
-        // Run both models in parallel for speed optimization
+        // 并行运行两个模型以提升速度
         const [claudeResult, geminiResult] = await Promise.all([
           withTimeout(getClaudeAssertion(), ASSERTION_MODEL_TIMEOUT),
           withTimeout(getGeminiAssertion(), ASSERTION_MODEL_TIMEOUT),
         ]);
 
-        // Check if models disagree on assertionPassed
+        // 检查模型在 assertionPassed 上是否意见不一致
         if (claudeResult.assertionPassed !== geminiResult.assertionPassed) {
           const policy = getConsensusPolicy();
 
@@ -345,13 +344,13 @@ Please carefully review the evidence (screenshot and accessibility snapshot (whe
           };
         }
 
-        // Assertion passes only if both models agree it should pass
+        // 只有两个模型都判定应通过时，断言才通过
         const assertionPassed = claudeResult.assertionPassed && geminiResult.assertionPassed;
 
-        // Calculate average confidence score
+        // 计算平均置信度
         const confidenceScore = (claudeResult.confidenceScore + geminiResult.confidenceScore) / 2;
 
-        // For now take Gemini's reasoning for simplicity
+        // 当前为了简单，采用 Gemini 的推理内容
         const reasoning = geminiResult.reasoning;
 
         return {
@@ -372,7 +371,7 @@ Please carefully review the evidence (screenshot and accessibility snapshot (whe
     return await runAssertion();
   };
 
-  // Run assertion with retry on failure
+  // 断言失败时重试一次
   let result = await runFullAssertion();
 
   for (let retry = 0; retry < maxRetries && !result.assertionPassed; retry++) {

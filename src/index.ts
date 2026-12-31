@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { StepExecutionError, ValidationError } from "./errors";
 
 import {
@@ -12,7 +13,7 @@ import { withSpan } from "axiom/ai";
 import shortid from "shortid";
 import { initTelemetry, isAxiomEnabled } from "./instrumentation";
 
-// Only use withSpan when Axiom is configured, otherwise just execute the function directly
+// 仅在配置了 Axiom 时使用 withSpan，否则直接执行函数
 async function maybeWithSpan<T>(
   meta: { capability: string; step: string },
   fn: () => Promise<T>,
@@ -58,21 +59,21 @@ import {
 } from "./constants";
 
 /**
- * Executes a sequence of test steps using AI with intelligent caching.
- * Each step is described in natural language and executed via browser automation.
- * Successfully executed steps are cached in Redis for faster subsequent runs.
+ * 使用 AI 和智能缓存执行一组测试步骤。
+ * 每个步骤均以自然语言描述，并通过浏览器自动化执行。
+ * 成功执行的步骤会缓存到 Redis，以加快后续运行。
  *
- * @param options - Configuration including page, steps, assertions, and callbacks
- * @param options.page - The Playwright page instance
- * @param options.userFlow - Name of the user flow (used as cache key prefix)
- * @param options.steps - Array of steps to execute, each with a description and optional data
- * @param options.bypassCache - When true, skips cache and forces AI execution for all steps
- * @param options.assertions - Optional assertions to verify after step execution
- * @param options.executionId - Links multiple runSteps calls to share {{global.*}} placeholders
- * @param options.onStepStart - Callback fired when a step begins execution
- * @param options.onStepEnd - Callback fired when a step completes
- * @param options.onReasoning - Callback fired with AI reasoning for each tool call
- * @throws Rethrows step execution timeout errors
+ * @param options - 包含页面、步骤、断言和回调的配置
+ * @param options.page - Playwright 页面实例
+ * @param options.userFlow - 用户流程名称（用作缓存键前缀）
+ * @param options.steps - 待执行步骤数组，每个步骤包含描述及可选数据
+ * @param options.bypassCache - 为 true 时跳过缓存并强制由 AI 执行所有步骤
+ * @param options.assertions - 步骤执行后用于验证的可选断言
+ * @param options.executionId - 关联多个 runSteps 调用，以共享 {{global.*}} 占位符
+ * @param options.onStepStart - 步骤开始执行时触发的回调
+ * @param options.onStepEnd - 步骤完成时触发的回调
+ * @param options.onReasoning - 每次工具调用产生 AI 推理时触发的回调
+ * @throws 原样重新抛出步骤执行超时错误
  *
  * @example
  * ```typescript
@@ -107,12 +108,12 @@ export const runSteps = async ({
 }: RunStepsOptions) => {
   executionId = executionId || process.env.executionId;
 
-  // Initialize Axiom telemetry now that any user `configure()` call has run.
-  // Idempotent — re-entry is a no-op.
+  // 此时用户的 `configure()` 调用已经执行完毕，初始化 Axiom Telemetry。
+  // 初始化操作具有幂等性，重复进入不会产生额外效果。
   initTelemetry();
 
-  // Track all open tabs for this run. The active page is updated automatically
-  // when a new tab opens, or explicitly via the `switchToTab` step field.
+  // 跟踪本次运行中打开的所有标签页。打开新标签页时会自动更新当前页面，
+  // 也可通过步骤的 `switchToTab` 字段显式切换。
   const tabManager = createTabManager(page);
 
   const redis = getRedis();
@@ -127,7 +128,7 @@ export const runSteps = async ({
     }
   }
 
-  // Check if this is a Playwright retry - if so, bypass cache and use AI only
+  // 检查是否为 Playwright 重试；如果是，则跳过缓存并仅使用 AI
   const isPlaywrightRetry = test ? test.info().retry > 0 : false;
   if (isPlaywrightRetry) {
     logger.debug(
@@ -136,15 +137,14 @@ export const runSteps = async ({
     );
   }
 
-  // Process dynamic placeholders before running steps
+  // 执行步骤前处理动态占位符
   const { processedSteps, processedAssertions, localValues, globalValues, projectDataValues, hasGlobalPlaceholders } =
     await processPlaceholders(steps, assertions, executionId, projectId);
 
   logger.info(`Starting step-by-step execution of ${processedSteps.length} steps.`);
 
-  // If any assertion opted into video evaluation, record a single screencast
-  // spanning the full step run. One recording is shared across all video
-  // assertions in this call; cleanup happens in a finally block below.
+  // 如果任一断言启用了视频评估，则为完整步骤运行录制一次屏幕。
+  // 本次调用中的所有视频断言共享同一录像；清理逻辑位于下方的 finally 块。
   const needsVideo = processedAssertions?.some((a) => a.video) ?? false;
   let videoRecorder: VideoRecorder | undefined;
   if (needsVideo) {
@@ -163,9 +163,9 @@ export const runSteps = async ({
   let errorInStepExecution,
     stepThatFailed: string = "";
   for (let i = 0; i < processedSteps.length; i++) {
-    // Resolve email placeholders lazily just before step execution.
-    // Only use the shared global email when these steps actually reference
-    // {{global.*}} placeholders;
+    // 步骤执行前延迟解析邮件占位符。
+    // 仅当这些步骤确实引用 {{global.*}} 占位符时，
+    // 使用共享的全局邮件；
     const dynamicEmail = getDynamicEmail(localValues, globalValues, hasGlobalPlaceholders);
 
     // Re-process step data and waitUntil with current localValues to pick up extracted values from previous steps
@@ -197,7 +197,7 @@ export const runSteps = async ({
     const step = await resolveEmailPlaceholders(currentStep, dynamicEmail);
     const id = shortid.generate();
 
-    // Resolve effective AI config for this step. Step > runSteps call > global.
+    // 解析此步骤实际使用的 AI 配置。优先级：步骤 > runSteps 调用 > 全局。
     const effectiveAi = resolveAI(callLevelAi, step.ai);
 
     if (onStepStart) {
@@ -209,7 +209,7 @@ export const runSteps = async ({
       await tabManager.switchTo(step.switchToTab);
     }
 
-    // Script mode: execute script directly, skip AI and cache
+    // 脚本模式：直接执行脚本，跳过 AI 和缓存
     if (step.isScript) {
       if (!step.script) {
         throw new ValidationError(`Script step ${step.description} has no script content.`);
@@ -237,7 +237,7 @@ export const runSteps = async ({
           });
         }
 
-        // Execute script securely using AST-based validation
+        // 使用基于 AST 的验证安全执行脚本
         // This prevents arbitrary code execution by only allowing safe Playwright method chains
         await runSecureScript({
           page: tabManager,
@@ -247,7 +247,7 @@ export const runSteps = async ({
           expect, // Pass expect for assertions like expect(locator).toContainText()
         });
 
-        // Handle waitUntil if specified
+        // 如已指定，处理 waitUntil
         if (step.waitUntil) {
           await waitForCondition({
             page: tabManager,
@@ -259,7 +259,7 @@ export const runSteps = async ({
           });
         }
 
-        // Handle data extraction if specified
+        // 如已指定，处理数据提取
         // This is done post script execution
         if (step.extract) {
           await applyExtraction({
@@ -274,7 +274,7 @@ export const runSteps = async ({
         if (onStepEnd) {
           onStepEnd({ id, description: step.description });
         }
-        continue; // Skip to next step
+        continue; // 跳到下一步骤
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
         logger.error(`Script execution failed: ${message}`);
@@ -362,7 +362,7 @@ export const runSteps = async ({
       cachedStep &&
       Object.keys(cachedStep).length > 0
     ) {
-      // Running cached step
+      // 正在执行缓存步骤
       logger.debug(`Executing Cached Step: ${step.description}`);
       const locator = cachedStep["locator"];
       const action = cachedStep["action"] as string;
@@ -436,7 +436,7 @@ export const runSteps = async ({
           });
         }
 
-        // Handle data extraction if specified
+        // 如已指定，处理数据提取
         // This is done post cached step execution
         if (step.extract) {
           await applyExtraction({
@@ -526,8 +526,8 @@ export const runSteps = async ({
           }),
       );
 
-      // Cache the step action only if it was a single tool call (simple, deterministic action).
-      // Multi-step actions are not cached as they may be non-deterministic.
+      // 仅当步骤操作由一次工具调用完成（简单且确定性）时才缓存。
+      // 多步骤操作可能不具备确定性，因此不缓存。
       const allToolCalls = result.steps
         .flatMap((s) => s.toolCalls)
         .filter((tool) => ["browser_snapshot", "browser_stop"].indexOf(tool.toolName) === -1);
@@ -559,7 +559,7 @@ export const runSteps = async ({
       });
     }
 
-    // Handle data extraction if specified
+    // 如已指定，处理数据提取
     // This is done post AI step execution
     if (step.extract) {
       await applyExtraction({
@@ -587,8 +587,8 @@ export const runSteps = async ({
       });
     }
 
-    // Stop & delete the recording before re-throwing so we don't leak a
-    // running screencast or a temp file when steps fail mid-flow.
+    // 重新抛出异常前停止并删除录像，避免步骤在流程中途失败时
+    // 遗留运行中的屏幕录制或临时文件。
     if (videoRecorder) {
       await videoRecorder.stop();
       await videoRecorder.cleanup();
@@ -597,8 +597,8 @@ export const runSteps = async ({
     throw new StepExecutionError(errorDescription, stepThatFailed);
   }
 
-  // Stop recording (if any) before running assertions so the saved file is
-  // ready to upload. Cleanup of the file happens in the finally below.
+  // 执行断言前停止录制（如有），以确保保存的文件已可上传。
+  // 文件清理由下方的 finally 块负责。
   if (videoRecorder) {
     await videoRecorder.stop();
   }
@@ -611,8 +611,8 @@ export const runSteps = async ({
         images,
         video,
       } of processedAssertions) {
-        // Re-resolve placeholders against the latest localValues so extracted
-        // values from steps (e.g. {{run.emailContent}}) get substituted in.
+        // 根据最新 localValues 重新解析占位符，以替换步骤提取出的值
+        // （例如 {{run.emailContent}}）。
         const assertion = replacePlaceholders(
           preProcessedAssertion,
           localValues,
@@ -671,17 +671,17 @@ export const runSteps = async ({
 };
 
 /**
- * Runs a complete user flow as a single AI agent call.
- * Best for exploratory testing where exact steps are flexible.
- * The AI autonomously navigates, interacts, and verifies the flow.
+ * 通过一次 AI 代理调用运行完整用户流程。
+ * 最适合精确步骤较灵活的探索性测试。
+ * AI 会自主导航、交互并验证流程。
  *
- * @param options - User flow configuration
- * @param options.page - The Playwright page instance
- * @param options.userFlow - Description of the user flow to execute
- * @param options.steps - Natural language description of steps to perform
- * @param options.effort - "low" uses a faster model, "high" uses a more capable model with deeper thinking
- * @param options.assertion - Optional assertion to verify after the flow completes
- * @returns The assertion result if an assertion was provided, the raw AI text response otherwise, or undefined on error
+ * @param options - 用户流程配置
+ * @param options.page - Playwright 页面实例
+ * @param options.userFlow - 待执行用户流程的描述
+ * @param options.steps - 待执行步骤的自然语言描述
+ * @param options.effort - "low" 使用更快的模型；"high" 使用能力更强且可深度思考的模型
+ * @param options.assertion - 流程完成后用于验证的可选断言
+ * @returns 提供断言时返回断言结果，否则返回原始 AI 文本响应；出错时返回 undefined
  *
  * @example
  * ```typescript
@@ -706,8 +706,8 @@ export const runUserFlow = async ({
   const abortController = new AbortController();
   const effectiveAi = resolveAI(callLevelAi);
 
-  // CUA mode: skip the Vercel AI SDK path entirely. Run the Responses API loop,
-  // then reuse the existing utility-model assertion parser on its final text.
+  // CUA 模式：完全跳过 Vercel AI SDK 路径。
+  // 运行 Responses API 循环，再用现有工具模型断言解析器解析最终文本。
   if (effectiveAi.mode === "cua") {
     try {
       const text = await maybeWithSpan(
@@ -781,7 +781,7 @@ export const runUserFlow = async ({
           stopWhen: [stepCountIs(USER_FLOW_MAX_STEPS), hasToolCall("browser_stop")],
           abortSignal: abortController.signal,
           prepareStep: async ({ messages }) => {
-            // Remove older messages to keep the context window small
+            // 删除较早的消息，以控制上下文窗口大小
             if (messages.length > 11) {
               const modifiedMessages = [messages[0], ...messages.slice(-10)];
               return {
@@ -828,14 +828,14 @@ export const runUserFlow = async ({
 };
 
 /**
- * Wraps a cached Playwright flow with AI fallback for auto-healing.
- * Tries the cached flow first; if it fails (e.g., due to UI changes), falls back to AI execution.
+ * 为缓存的 Playwright 流程添加 AI 回退，以实现自动修复。
+ * 优先尝试缓存流程；如果失败（例如因 UI 变化），则回退到 AI 执行。
  *
- * @param config - Configuration for cached and AI flow execution
- * @param config.cachedFlow - The cached Playwright flow to try first
- * @param config.aiFlow - The AI-powered fallback flow to run if cached flow fails
- * @param config.aiFlowTimeout - Optional timeout for the AI flow in milliseconds
- * @param config.test - Playwright test instance for retry detection and timeout management
+ * @param config - 缓存流程和 AI 流程的执行配置
+ * @param config.cachedFlow - 优先尝试的缓存 Playwright 流程
+ * @param config.aiFlow - 缓存流程失败时运行的 AI 回退流程
+ * @param config.aiFlowTimeout - AI 流程可选的超时时间（毫秒）
+ * @param config.test - 用于重试检测和超时管理的 Playwright 测试实例
  *
  * @example
  * ```typescript
@@ -874,6 +874,9 @@ export { emailsinkProvider } from "./providers/emailsink";
 export { extractEmailContent, generateEmail } from "./email";
 
 export { assert } from "./assertion";
+export { compareUI, parseFigmaUrl } from "./visual";
+export { mobileScreenshot } from "./mobile";
+export type { CompareUIOptions, VisualResult } from "./visual";
 
 export type { AssertionResult } from "./types";
 export { PassmarkError, StepExecutionError, ValidationError, AIModelError, CacheError, ConfigurationError } from "./errors";

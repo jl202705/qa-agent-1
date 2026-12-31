@@ -1,0 +1,13 @@
+.git
+.github
+.DS_Store
+node_modules
+dist
+test-results
+playwright-report
+uploads
+coverage
+*.log
+.env
+.env.*
+!.env.example

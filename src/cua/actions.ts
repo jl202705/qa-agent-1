@@ -2,9 +2,9 @@ import type { Page } from "@playwright/test";
 import { logger } from "../logger";
 
 /**
- * Shape of actions returned by OpenAI's Responses API `computer` tool.
- * Keep this loose — the Responses API ships new action variants over time, and
- * we prefer to log-and-skip unknowns rather than fail the whole step.
+ * OpenAI Responses API `computer` 工具返回的操作结构。
+ * 此处保持宽松约束，因为 Responses API 会随时间增加新的操作类型；
+ * 未知操作只记录日志并跳过，而不会使整个步骤失败。
  */
 export type ComputerAction =
   | { type: "click"; x: number; y: number; button?: "left" | "right" | "middle"; keys?: string[] }
@@ -20,10 +20,10 @@ export type ComputerAction =
   | { type: string; [k: string]: unknown };
 
 /**
- * Maps OpenAI CUA key names to Playwright key names.
- * OpenAI uses uppercase words ("ENTER", "CTRL", "META"); Playwright expects
- * casing like "Enter", "Control", "Meta". Anything not in this map falls
- * through unchanged — single characters ("a", "1") already work in Playwright.
+ * 将 OpenAI CUA 按键名称映射到 Playwright 按键名称。
+ * OpenAI 使用大写词（"ENTER"、"CTRL"、"META"）；Playwright 使用
+ * "Enter"、"Control"、"Meta" 等形式。不在映射中的值保持原样，
+ * 单个字符（"a"、"1"）可直接用于 Playwright。
  */
 export const KEY_NAME_MAP: Record<string, string> = {
   ENTER: "Enter",
@@ -69,9 +69,8 @@ function normalizeDragPoint(p: [number, number] | { x: number; y: number }): {
 }
 
 /**
- * Executes a single CUA action via Playwright's low-level mouse/keyboard APIs.
- * Unknown action types are logged and skipped so a new OpenAI action variant
- * doesn't crash an entire test run.
+ * 通过 Playwright 底层鼠标和键盘 API 执行单个 CUA 操作。
+ * 未知操作类型只记录日志并跳过，以免新的 OpenAI 操作类型导致整次测试崩溃。
  */
 export async function executeAction(page: Page, action: ComputerAction): Promise<void> {
   switch (action.type) {
@@ -136,7 +135,7 @@ export async function executeAction(page: Page, action: ComputerAction): Promise
       return;
     }
     case "screenshot":
-      // No-op: the loop captures a screenshot after every action batch anyway.
+      // 无需操作：循环本身会在每批操作后截图。
       return;
     case "wait":
       await page.waitForTimeout(1000);

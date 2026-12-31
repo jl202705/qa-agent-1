@@ -1,11 +1,11 @@
 /**
  * errors.ts
  *
- * Custom error hierarchy for Passmark.
- * All Passmark errors extend PassmarkError so callers can distinguish
- * framework errors from generic runtime errors with a simple instanceof check.
+ * Passmark 自定义错误层次结构。
+ * 所有 Passmark 错误都继承自 PassmarkError，调用方可以通过 instanceof
+ * 区分框架错误与通用运行时错误。
  *
- * Usage:
+ * 用法：
  *   import { StepExecutionError, AIModelError } from "./errors";
  *
  *   try { ... }
@@ -14,29 +14,29 @@
  *   }
  */
 
-// ─── Base ─────────────────────────────────────────────────────────────────
+// ─── 基础错误 ─────────────────────────────────────────────────────────────
 
 export class PassmarkError extends Error {
-  /** Machine-readable error code, stable across versions. */
+  /** 可由程序读取的错误代码，在各版本中保持稳定。 */
   public readonly code: string;
 
   constructor(message: string, code: string) {
     super(message);
     this.name = this.constructor.name;
     this.code = code;
-    // Maintains proper stack trace in V8 (Node.js / Chrome)
+    // 在 V8（Node.js / Chrome）中保留正确的堆栈跟踪
     if (Error.captureStackTrace) {
       Error.captureStackTrace(this, this.constructor);
     }
   }
 }
 
-// ─── Subclasses ───────────────────────────────────────────────────────────
+// ─── 子类错误 ─────────────────────────────────────────────────────────────
 
 /**
- * Thrown when a test step fails during AI or cached execution.
+ * 当测试步骤在 AI 或缓存执行过程中失败时抛出。
  *
- * Replaces: throw new Error(errorDescription) in index.ts
+ * 替代 index.ts 中的 throw new Error(errorDescription)
  */
 export class StepExecutionError extends PassmarkError {
   public readonly stepDescription: string;
@@ -48,9 +48,9 @@ export class StepExecutionError extends PassmarkError {
 }
 
 /**
- * Thrown when an AI model call fails or the provider is misconfigured.
+ * 当 AI 模型调用失败或模型供应商配置错误时抛出。
  *
- * Replaces: throw new Error(`Unknown AI provider: ${provider}`) in models.ts
+ * 替代 models.ts 中的 throw new Error(`Unknown AI provider: ${provider}`)
  */
 export class AIModelError extends PassmarkError {
   constructor(message: string) {
@@ -59,9 +59,9 @@ export class AIModelError extends PassmarkError {
 }
 
 /**
- * Thrown when a Redis operation fails or cache is unavailable.
+ * 当 Redis 操作失败或缓存不可用时抛出。
  *
- * For future use as Redis error handling gets more granular.
+ * 为后续 Redis 错误处理进一步细化预留。
  */
 export class CacheError extends PassmarkError {
   constructor(message: string) {
@@ -70,9 +70,9 @@ export class CacheError extends PassmarkError {
 }
 
 /**
- * Thrown when required environment variables or configuration are missing.
+ * 当缺少必需的环境变量或配置时抛出。
  *
- * Replaces: throw new Error("GOOGLE_GENERATIVE_AI_API_KEY isn't set...") in models.ts
+ * 替代 models.ts 中的 throw new Error("GOOGLE_GENERATIVE_AI_API_KEY isn't set...")
  */
 export class ConfigurationError extends PassmarkError {
   constructor(message: string) {
@@ -81,9 +81,9 @@ export class ConfigurationError extends PassmarkError {
 }
 
 /**
- * Thrown when input fails validation (e.g. a script step has no script).
+ * 当输入验证失败时抛出（例如脚本步骤没有脚本内容）。
  *
- * Replaces: throw new Error(`Script step ${step.description} has no script content.`)
+ * 替代 throw new Error(`Script step ${step.description} has no script content.`)
  */
 export class ValidationError extends PassmarkError {
   constructor(message: string) {
