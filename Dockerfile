@@ -6,7 +6,7 @@ WORKDIR /app
 # 启用 pnpm，并使用锁定文件安装依赖
 RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 
-COPY package.json pnpm-lock.yaml tsconfig.json ./
+COPY package.json pnpm-lock.yaml tsconfig.json vitest.config.ts ./
 COPY src ./src
 
 RUN pnpm install --frozen-lockfile \
@@ -16,7 +16,7 @@ ENV NODE_ENV=production
 ENV CI=true
 
 # 以非 root 用户运行，避免容器内文件权限和安全风险
-RUN mkdir -p /app/test-results /app/playwright-report \
+RUN mkdir -p /app/test-results /app/playwright-report /app/uploads \
     && chown -R pwuser:pwuser /app
 
 USER pwuser

@@ -1,0 +1,19 @@
+# Linux x86-64 host with /dev/kvm required. Opt-in to keep ordinary QA runs independent.
+services:
+  android:
+    image: budtmo/docker-android:emulator_14.0
+    platform: linux/amd64
+    profiles: [android]
+    environment:
+      EMULATOR_DEVICE: Samsung Galaxy S10
+      WEB_VNC: "true"
+    devices:
+      - /dev/kvm:/dev/kvm
+    ports:
+      - "127.0.0.1:6080:6080"
+    volumes:
+      - android-data:/home/androidusr
+      - ./app/android:/apk:ro
+
+volumes:
+  android-data:

@@ -16,6 +16,20 @@ Bug0 AI 由 [Bug0](https://bug0.com) 开发；该团队同时打造了 AI 软件
 
 ## 快速开始
 
+### 独立 Docker 环境
+
+在 `qa-agent` 目录下，将 OpenRouter 密钥配置在 `.env` 的 `OPENROUTER_API_KEY` 中，然后运行：
+
+```bash
+docker compose up --build
+```
+
+Compose 为本项目启动独立 Redis，使用专属网络和 `qa-agent_redis-data` 数据卷；Redis 不暴露宿主机端口，也不依赖其他项目。`REDIS_URL` 在容器内固定为 `redis://redis:6379`。应用容器默认执行项目的 Vitest 测试，结束后退出；它不是常驻 Web 服务。重新运行测试可执行 `docker compose run --rm qa`。
+
+`test-results/`、`playwright-report/` 和 `uploads/` 挂载到本机同名目录；可将视觉对比的 `outputDir` 设置在 `/app/test-results` 下。`app/android/` 只读挂载至容器。首次运行前可创建这些目录；如果挂载目录不可写，请调整目录权限。iPhone USB 和 Appium 并未自动接入 Docker。
+
+使用 `docker compose stop` 或 `docker compose down` 不会删除 Redis 卷；`docker compose down -v` 会删除该卷中的数据。视频断言仍会主动清理临时视频。
+
 本仓库默认使用 OpenRouter 的 snapshot 模式。将 `OPENROUTER_API_KEY=你的密钥` 写入运行目录的 `.env`；通过项目入口导入时会自动加载该文件，已有环境变量优先。其他目录启动时请自行加载对应的 `.env`。使用 CUA 或供应商直连时需显式设置 `gateway: "none"`。
 
 ```bash
